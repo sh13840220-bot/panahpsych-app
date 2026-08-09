@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-main: #141513;
+    --bg-card: rgba(28, 30, 27, 0.65);
+    --color-primary: #8FA89B;
+    --color-primary-dark: #738A7E;
+    --color-accent-dark: #0F100E;
+    --text-primary: #ECECE6;
+    --text-secondary: #A2A59C;
+    --border-glass: rgba(255, 255, 255, 0.08);
+  }
+
+  body {
+    font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #141513;
+    color: #ECECE6;
+    overflow-x: hidden;
+  }
+}
+
+/* Glassmorphism Classes (Japandi Dark Style) */
+.glass-panel {
+  background: rgba(28, 30, 27, 0.65);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.35), 0 2px 8px -2px rgba(0, 0, 0, 0.2);
+}
+
+.glass-panel-hover {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-panel-hover:hover {
+  background: rgba(36, 39, 35, 0.75);
+  box-shadow: 0 16px 44px -8px rgba(0, 0, 0, 0.45), 0 4px 12px -2px rgba(0, 0, 0, 0.25);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glass-input {
+  background: rgba(20, 21, 19, 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ECECE6;
+}
+
+.glass-input:focus {
+  background: rgba(26, 28, 25, 0.9);
+  border-color: #8FA89B;
+  outline: none;
+}
+
+.glass-modal {
+  background: rgba(22, 24, 21, 0.94);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 68px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* Custom quiet dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(143, 168, 155, 0.4);
+}
+
+/* Footer Styling */
+.collab-note {
+  text-align: center;
+  padding: 12px 16px;
+  background: rgba(143, 168, 155, 0.12);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.collab-note a {
+  color: #8FA89B;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.2s;
+}
+
+.collab-note a:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
+footer {
+  width: 100%;
+  background: #0F100E;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 32px 24px 24px;
+  margin-top: auto;
+}
+
+footer.footer-short {
+  padding: 20px 24px;
+}
+
+.footer-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.footer-text {
+  color: #ECECE6;
+}
+
+.footer-social-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.footer-social {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #A2A59C;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.footer-social svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+}
+
+.footer-social:hover:not(.footer-social-disabled) {
+  background: rgba(143, 168, 155, 0.2);
+  color: #ECECE6;
+  border-color: rgba(143, 168, 155, 0.4);
+}
+
+.footer-social-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+

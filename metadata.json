@@ -1,0 +1,6 @@
+{
+  "name": "پناه - پنل اختصاصی روانشناسان",
+  "description": "پنل اختصاصی و آرام برای مدیریت نوبت‌ها، مراجعین و پروفایل روانشناسان همکار پلتفرم پناه",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

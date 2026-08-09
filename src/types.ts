@@ -1,0 +1,82 @@
+export type SessionType = 'online' | 'in_person';
+
+export type AppointmentStatus = 'confirmed' | 'pending' | 'completed' | 'canceled';
+
+export type ClientStatus = 'active' | 'completed' | 'paused';
+
+export type NavTab = 'dashboard' | 'appointments' | 'clients' | 'reviews' | 'profile' | 'settings';
+
+export interface TherapistProfile {
+  id: string;
+  name: string;
+  title: string;
+  degree: string;
+  experienceYears: number;
+  licenseNumber: string;
+  specialties: string[];
+  avatar: string;
+  panahStatus: 'فعال - سطح ارشد' | 'فعال - آزمایشی' | 'در حال بررسی';
+  bio: string;
+  consultationFeeOnline: number;
+  consultationFeeInPerson: number;
+  rating: number;
+  reviewCount: number;
+  phone: string;
+  email: string;
+  location: string;
+  isAvailableToday: boolean;
+}
+
+export interface Appointment {
+  id: string;
+  clientId: string;
+  clientName: string;
+  clientAvatar: string;
+  clientPhone: string;
+  date: string; // e.g., '۱۴۰۳/۰۵/۲۰'
+  time: string; // e.g., '۱۴:۳۰'
+  type: SessionType;
+  status: AppointmentStatus;
+  clientNotes?: string;
+  clinicalNotes?: string;
+  durationMinutes: number;
+  roomUrl?: string;
+  sessionNumber?: number;
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  avatar: string;
+  phone: string;
+  email?: string;
+  age?: number;
+  gender?: string;
+  lastSessionDate: string;
+  totalSessions: number;
+  mainConcern: string;
+  status: ClientStatus;
+  confidentialNotes?: string;
+  initialAssessment?: string;
+  emergencyContact?: string;
+}
+
+export interface Review {
+  id: string;
+  clientDisplayName: string;
+  date: string;
+  rating: number; // 1 to 5
+  comment: string;
+  sessionType: SessionType;
+  isPinned?: boolean;
+  therapistReply?: string;
+}
+
+export interface SystemNotification {
+  id: string;
+  title: string;
+  message: string;
+  date: string;
+  isRead: boolean;
+  type: 'appointment' | 'system' | 'review';
+}
