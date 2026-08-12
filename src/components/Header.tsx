@@ -9,10 +9,15 @@ import {
   LayoutDashboard, 
   CalendarDays, 
   Users, 
+  GraduationCap,
   MessageSquare, 
   UserCircle, 
+  User,
   Settings,
-  X
+  X,
+  Sun,
+  Moon,
+  LogOut
 } from 'lucide-react';
 import { NavTab, SystemNotification, TherapistProfile } from '../types';
 
@@ -26,6 +31,9 @@ interface HeaderProps {
   onOpenNewAppointmentModal: () => void;
   onSearchChange?: (query: string) => void;
   searchQuery?: string;
+  theme?: 'dark' | 'light';
+  onToggleTheme?: () => void;
+  onLogout?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -37,23 +45,32 @@ export const Header: React.FC<HeaderProps> = ({
   onMarkNotificationRead,
   onOpenNewAppointmentModal,
   onSearchChange,
-  searchQuery = ''
+  searchQuery = '',
+  theme = 'dark',
+  onToggleTheme,
+  onLogout
 }) => {
   const [showNotifs, setShowNotifs] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
+  const isLight = theme === 'light';
+
   const navItems = [
     { id: 'dashboard' as NavTab, label: 'داشبورد', icon: LayoutDashboard },
     { id: 'appointments' as NavTab, label: 'نوبت‌ها', icon: CalendarDays, badge: upcomingCount > 0 ? upcomingCount : undefined },
     { id: 'clients' as NavTab, label: 'مراجعین', icon: Users },
-    { id: 'reviews' as NavTab, label: 'نظرات', icon: MessageSquare },
+    { id: 'workshops' as NavTab, label: 'کارگاه‌ها', icon: GraduationCap },
     { id: 'profile' as NavTab, label: 'پروفایل', icon: UserCircle },
     { id: 'settings' as NavTab, label: 'تنظیمات', icon: Settings },
   ];
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 w-full bg-[#141513]/90 backdrop-blur-xl border-b border-white/10 px-4 md:px-8 py-3.5 shadow-lg">
+    <header className={`fixed top-0 inset-x-0 z-50 w-full backdrop-blur-xl border-b px-4 md:px-8 py-3.5 shadow-lg transition-colors duration-300 ${
+      isLight 
+        ? 'bg-[#E2E4DD]/90 border-[#423828]/20 text-[#20301E]' 
+        : 'bg-[#47443E]/90 border-white/10 text-[#F8F5EF]'
+    }`}>
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
         
         {/* Right Section: Brand Logo & Title */}
@@ -65,13 +82,19 @@ export const Header: React.FC<HeaderProps> = ({
             <img 
               src="/assets/images/panah_logo_dark.webp" 
               alt="پناه" 
-              className="h-10 w-auto object-contain transition-transform group-hover:scale-105" 
+              className={`h-10 w-auto object-contain transition-transform group-hover:scale-105 ${
+                isLight ? 'brightness-90 contrast-125' : ''
+              }`} 
             />
           </div>
         </div>
 
         {/* Center Navigation Tabs (Desktop & Tablet) */}
-        <nav className="hidden md:flex items-center gap-1.5 p-1.5 rounded-full bg-[#1C1E1B]/80 border border-white/10 backdrop-blur-md">
+        <nav className={`hidden md:flex items-center gap-1.5 p-1.5 rounded-full border backdrop-blur-md transition-colors ${
+          isLight 
+            ? 'bg-[#B6C1A8]/60 border-[#423828]/20' 
+            : 'bg-[#5A564F]/80 border-white/10'
+        }`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
@@ -81,15 +104,21 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => onSelectTab(item.id)}
                 className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer ${
                   isActive
-                    ? 'bg-[#8FA89B] text-[#141513] shadow-md shadow-[#8FA89B]/20 font-bold'
-                    : 'text-[#A2A59C] hover:text-[#ECECE6] hover:bg-white/5'
+                    ? isLight
+                      ? 'bg-[#20301E] text-[#E2E4DD] shadow-md font-bold'
+                      : 'bg-[#A3B69A] text-[#47443E] shadow-md font-bold'
+                    : isLight
+                      ? 'text-[#20301E] hover:text-[#20301E] hover:bg-[#7D8B70]/20'
+                      : 'text-[#D8D2C8] hover:text-[#F8F5EF] hover:bg-white/5'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{item.label}</span>
                 {item.badge !== undefined && (
                   <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    isActive ? 'bg-[#141513] text-[#8FA89B]' : 'bg-[#8FA89B] text-[#141513]'
+                    isActive 
+                      ? isLight ? 'bg-[#E2E4DD] text-[#20301E]' : 'bg-[#47443E] text-[#A3B69A]'
+                      : isLight ? 'bg-[#7D8B70] text-[#E2E4DD]' : 'bg-[#B69472] text-[#F8F5EF]'
                   }`}>
                     {item.badge}
                   </span>
@@ -99,39 +128,73 @@ export const Header: React.FC<HeaderProps> = ({
           })}
         </nav>
 
-        {/* Left Section: Search + Actions + Notifications + Profile */}
+        {/* Left Section: Search + Actions + Theme Toggle + Notifications + Profile */}
         <div className="flex items-center gap-2.5">
           {/* Search Input */}
           <div className="hidden lg:flex items-center relative">
-            <Search className="w-3.5 h-3.5 text-[#A2A59C] absolute right-3 pointer-events-none" />
+            <Search className={`w-3.5 h-3.5 absolute right-3 pointer-events-none ${
+              isLight ? 'text-[#423828]' : 'text-[#D8D2C8]'
+            }`} />
             <input
               type="text"
               placeholder="جستجوی مراجع یا نوبت..."
               value={searchQuery}
               onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
-              className="w-44 focus:w-56 pr-8 pl-3 py-1.5 text-xs rounded-full bg-[#1C1E1B] border border-white/10 focus:border-[#8FA89B] focus:outline-none transition-all placeholder:text-[#A2A59C]/60 text-[#ECECE6]"
+              className={`w-44 focus:w-56 pr-8 pl-3 py-1.5 text-xs rounded-full border focus:outline-none transition-all ${
+                isLight
+                  ? 'bg-[#E2E4DD] border-[#423828]/20 focus:border-[#7D8B70] text-[#20301E] placeholder:text-[#423828]/60'
+                  : 'bg-[#5A564F] border-white/10 focus:border-[#A3B69A] text-[#F8F5EF] placeholder:text-[#D8D2C8]/60'
+              }`}
             />
           </div>
 
           {/* Quick Add Appointment Button */}
           <button
             onClick={onOpenNewAppointmentModal}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#8FA89B] hover:bg-[#738A7E] text-[#141513] text-xs font-bold shadow-md shadow-[#8FA89B]/15 transition-all cursor-pointer"
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer shadow-md ${
+              isLight
+                ? 'bg-[#20301E] hover:bg-[#7D8B70] text-[#E2E4DD]'
+                : 'bg-[#A3B69A] hover:opacity-90 text-[#47443E]'
+            }`}
           >
             <Plus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">نوبت جدید</span>
+          </button>
+
+          {/* Theme Toggle Button (Day / Night Switch) */}
+          <button
+            onClick={onToggleTheme}
+            className={`relative p-2 rounded-full border transition-all cursor-pointer flex items-center justify-center group ${
+              isLight
+                ? 'bg-[#B6C1A8] border-[#423828]/20 text-[#20301E] hover:bg-[#7D8B70]/20'
+                : 'bg-[#5A564F] border-white/10 text-[#D3DDD0] hover:bg-white/10'
+            }`}
+            title={isLight ? 'تغییر به حالت شب (تیره)' : 'تغییر به حالت روز (روشن)'}
+            aria-label="تغییر حالت روز و شب"
+          >
+            {isLight ? (
+              <Moon className="w-4 h-4 text-[#20301E] transition-transform duration-300 group-hover:-rotate-12" />
+            ) : (
+              <Sun className="w-4 h-4 text-[#D3DDD0] transition-transform duration-300 group-hover:rotate-45" />
+            )}
           </button>
 
           {/* Notifications Dropdown Container */}
           <div className="relative">
             <button
               onClick={() => setShowNotifs(!showNotifs)}
-              className="relative p-2 rounded-full bg-[#1C1E1B] border border-white/10 text-[#ECECE6] hover:bg-white/10 transition-colors cursor-pointer"
+              className={`relative p-2 rounded-full border transition-colors cursor-pointer ${
+                isLight
+                  ? 'bg-[#B6C1A8] border-[#423828]/20 text-[#20301E] hover:bg-[#7D8B70]/20'
+                  : 'bg-[#5A564F] border-white/10 text-[#D3DDD0] hover:bg-white/10'
+              }`}
               aria-label="اعلان‌ها"
             >
-              <Bell className="w-4 h-4 text-[#ECECE6]" />
+              <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#8FA89B] text-[#141513] text-[10px] font-bold flex items-center justify-center shadow-xs">
+                <span className={`absolute -top-1 -right-1 w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shadow-xs ${
+                  isLight ? 'bg-[#20301E] text-[#E2E4DD]' : 'bg-[#A3B69A] text-[#47443E]'
+                }`}>
                   {unreadCount}
                 </span>
               )}
@@ -139,19 +202,29 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Notifications Panel */}
             {showNotifs && (
-              <div className="absolute left-0 mt-2 w-80 sm:w-96 rounded-2xl bg-[#1C1E1B]/95 backdrop-blur-2xl border border-white/10 shadow-2xl p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
+              <div className={`absolute left-0 mt-2 w-80 sm:w-96 rounded-2xl backdrop-blur-2xl border shadow-2xl p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-200 ${
+                isLight
+                  ? 'bg-[#E2E4DD] border-[#423828]/20 text-[#20301E]'
+                  : 'bg-[#5A564F] border-white/10 text-[#F8F5EF]'
+              }`}>
+                <div className={`flex items-center justify-between pb-3 mb-3 border-b ${
+                  isLight ? 'border-[#423828]/20' : 'border-white/10'
+                }`}>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-bold text-[#ECECE6]">اعلان‌های سیستم</h2>
+                    <h2 className="text-sm font-bold">اعلان‌های سیستم</h2>
                     {unreadCount > 0 && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#8FA89B]/20 text-[#8FA89B] font-medium">
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                        isLight ? 'bg-[#7D8B70]/20 text-[#20301E]' : 'bg-[#A3B69A]/20 text-[#A3B69A]'
+                      }`}>
                         {unreadCount} خوانده‌نشده
                       </span>
                     )}
                   </div>
                   <button
                     onClick={() => setShowNotifs(false)}
-                    className="text-xs text-[#A2A59C] hover:text-[#ECECE6] cursor-pointer"
+                    className={`text-xs cursor-pointer ${
+                      isLight ? 'text-[#423828] hover:text-[#20301E]' : 'text-[#D8D2C8] hover:text-[#F8F5EF]'
+                    }`}
                   >
                     بستن
                   </button>
@@ -159,7 +232,9 @@ export const Header: React.FC<HeaderProps> = ({
 
                 <div className="space-y-2 max-h-80 overflow-y-auto pl-1">
                   {notifications.length === 0 ? (
-                    <p className="text-xs text-[#A2A59C] text-center py-6">هیچ اعلانی یافت نشد</p>
+                    <p className={`text-xs text-center py-6 ${isLight ? 'text-[#423828]' : 'text-[#D8D2C8]'}`}>
+                      هیچ اعلانی یافت نشد
+                    </p>
                   ) : (
                     notifications.map((n) => (
                       <div
@@ -167,22 +242,22 @@ export const Header: React.FC<HeaderProps> = ({
                         onClick={() => onMarkNotificationRead(n.id)}
                         className={`p-3 rounded-xl text-xs transition-all cursor-pointer border ${
                           !n.isRead
-                            ? 'bg-white/5 border-[#8FA89B]/40'
-                            : 'bg-transparent border-white/5 opacity-70'
+                            ? isLight ? 'bg-[#B6C1A8]/50 border-[#7D8B70]/40' : 'bg-white/5 border-[#A3B69A]/40'
+                            : 'bg-transparent border-transparent opacity-70'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <div className="flex items-center gap-1.5 font-semibold text-[#ECECE6]">
+                          <div className="flex items-center gap-1.5 font-semibold">
                             {!n.isRead ? (
-                              <span className="w-2 h-2 rounded-full bg-[#8FA89B]" />
+                              <span className={`w-2 h-2 rounded-full ${isLight ? 'bg-[#20301E]' : 'bg-[#A3B69A]'}`} />
                             ) : (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[#A2A59C]" />
+                              <CheckCircle2 className={`w-3.5 h-3.5 ${isLight ? 'text-[#423828]' : 'text-[#D8D2C8]'}`} />
                             )}
                             <span>{n.title}</span>
                           </div>
-                          <span className="text-[10px] text-[#A2A59C]">{n.date}</span>
+                          <span className={`text-[10px] ${isLight ? 'text-[#423828]' : 'text-[#D8D2C8]'}`}>{n.date}</span>
                         </div>
-                        <p className="text-[#A2A59C] leading-relaxed pr-3.5">{n.message}</p>
+                        <p className={`leading-relaxed pr-3.5 ${isLight ? 'text-[#423828]' : 'text-[#D8D2C8]'}`}>{n.message}</p>
                       </div>
                     ))
                   )}
@@ -194,22 +269,44 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Profile Quick Avatar */}
           <button
             onClick={() => onSelectTab('profile')}
-            className={`w-9 h-9 rounded-full overflow-hidden border transition-all cursor-pointer ${
-              currentTab === 'profile' ? 'border-[#8FA89B] ring-2 ring-[#8FA89B]/30' : 'border-white/20 hover:border-white/50'
+            className={`w-9 h-9 rounded-full overflow-hidden border transition-all cursor-pointer flex items-center justify-center ${
+              currentTab === 'profile' 
+                ? isLight ? 'border-[#20301E] ring-2 ring-[#7D8B70]/30' : 'border-[#8FA89B] ring-2 ring-[#8FA89B]/30'
+                : isLight ? 'border-[#423828]/20 hover:border-[#423828]/50' : 'border-white/20 hover:border-white/50'
             }`}
             title="پروفایل من"
           >
-            <img 
-              src={therapist.avatar} 
-              alt={therapist.name} 
-              className="w-full h-full object-cover"
-            />
+            {therapist.avatar ? (
+              <img 
+                src={therapist.avatar} 
+                alt={therapist.name} 
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className={`w-full h-full flex items-center justify-center ${isLight ? 'bg-[#7D8B70]/20 text-[#20301E]' : 'bg-[#A3B69A]/20 text-[#F8F5EF]'}`}>
+                <User className="w-4 h-4" />
+              </div>
+            )}
           </button>
+
+          {/* Red Logout Button (Desktop only) */}
+          {onLogout && (
+            <button
+              onClick={onLogout}
+              className={`hidden md:flex p-2 rounded-full border transition-all cursor-pointer items-center justify-center text-rose-500 hover:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/20 hover:border-rose-500/40`}
+              title="خروج از حساب کاربری"
+              aria-label="خروج از حساب کاربری"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          )}
 
           {/* Mobile Menu Toggle Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-xl bg-[#1C1E1B] border border-white/10 text-[#ECECE6]"
+            className={`md:hidden p-2 rounded-xl border ${
+              isLight ? 'bg-[#B6C1A8] border-[#423828]/20 text-[#20301E]' : 'bg-[#5A564F] border-white/10 text-[#F8F5EF]'
+            }`}
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -218,7 +315,9 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Mobile Drawer Navigation Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden mt-3 pt-3 border-t border-white/10 space-y-1 animate-in fade-in duration-200">
+        <div className={`md:hidden mt-3 pt-3 border-t space-y-1 animate-in fade-in duration-200 ${
+          isLight ? 'border-[#423828]/20' : 'border-white/10'
+        }`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
@@ -231,8 +330,8 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
                 className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                   isActive
-                    ? 'bg-[#8FA89B] text-[#141513] font-bold'
-                    : 'text-[#A2A59C] hover:text-[#ECECE6] hover:bg-white/5'
+                    ? isLight ? 'bg-[#20301E] text-[#E2E4DD] font-bold' : 'bg-[#A3B69A] text-[#47443E] font-bold'
+                    : isLight ? 'text-[#423828] hover:text-[#20301E] hover:bg-[#7D8B70]/20' : 'text-[#D8D2C8] hover:text-[#F8F5EF] hover:bg-white/5'
                 }`}
               >
                 <div className="flex items-center gap-2.5">
@@ -240,13 +339,30 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>{item.label}</span>
                 </div>
                 {item.badge !== undefined && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#141513] text-[#8FA89B] font-bold">
+                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                    isLight ? 'bg-[#E2E4DD] text-[#20301E]' : 'bg-[#B69472] text-[#F8F5EF]'
+                  }`}>
                     {item.badge}
                   </span>
                 )}
               </button>
             );
           })}
+
+          {onLogout && (
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onLogout();
+              }}
+              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-semibold text-rose-500 hover:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 transition-all border border-rose-500/20 mt-2"
+            >
+              <div className="flex items-center gap-2.5">
+                <LogOut className="w-4 h-4" />
+                <span>خروج از حساب کاربری</span>
+              </div>
+            </button>
+          )}
         </div>
       )}
     </header>

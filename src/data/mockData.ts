@@ -1,288 +1,36 @@
-import { TherapistProfile, Appointment, Client, Review, SystemNotification } from '../types';
+import { TherapistProfile, Appointment, Client, Review, SystemNotification, Workshop } from '../types';
 
 export const initialTherapistProfile: TherapistProfile = {
-  id: 'dr-sara-mohammadi',
-  name: 'دکتر سارا محمدی',
-  title: 'متخصص روان‌شناسی بالینی و روان‌درمانگر',
-  degree: 'دکتری تخصصی روان‌شناسی بالینی (دانشگاه تهران)',
-  experienceYears: 12,
-  licenseNumber: '۱۴۸۲۰-ن‌ر',
-  specialties: [
-    'اضطراب و افسردگی',
-    'درمان شناختی-رفتاری (CBT)',
-    'مشاوره فردی',
-    'زوج‌درمانی و روابط بین‌فردی',
-    'مدیریت استرس و سوگ'
-  ],
-  avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=400&auto=format&fit=crop',
-  panahStatus: 'فعال - سطح ارشد',
-  bio: 'با بیش از ۱۲ سال تجربه در زمینه درمان اضطراب، افسردگی و اختلالات خلقی. رویکرد درمانی من مبتنی بر شواهد علمی و با تمرکز بر ایجاد فضایی امن، پذیرا و بدون قضاوت برای مراجعین عزیز است.',
-  consultationFeeOnline: 450000,
-  consultationFeeInPerson: 550000,
-  rating: 4.9,
-  reviewCount: 64,
-  phone: '۰۹۱۲۳۴۵۶۷۸۹',
-  email: 'dr.mohammadi@panah.care',
-  location: 'تهران، میدان ونک، خیابان گاندی شمالی، پلاک ۱۲',
+  id: 'dr-therapist',
+  name: 'روانشناس',
+  title: 'روان‌شناس و روان‌درمانگر',
+  degree: '',
+  experienceYears: 0,
+  licenseNumber: '',
+  specialties: [],
+  avatar: '',
+  panahStatus: 'فعال',
+  bio: '',
+  consultationFeeOnline: 0,
+  consultationFeeInPerson: 0,
+  rating: 0,
+  reviewCount: 0,
+  phone: '',
+  email: '',
+  location: '',
   isAvailableToday: true,
 };
 
-export const initialAppointments: Appointment[] = [
-  {
-    id: 'apt-101',
-    clientId: 'cli-1',
-    clientName: 'مریم رضایی',
-    clientAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=200&auto=format&fit=crop',
-    clientPhone: '۰۹۱۲۱۱۱۱۱۱۱',
-    date: '۱۴۰۳/۰۵/۲۰',
-    time: '۱۴:۳۰',
-    type: 'online',
-    status: 'confirmed',
-    clientNotes: 'بررسی راهکارهای مدیریت اضطراب قبل از امتحانات و جلسات کاری',
-    clinicalNotes: 'جلسه چهارم. تمرکز بر تکنیک‌های تنفس دیافراگمی و بازسازی شناختی افکار فاجعه‌ساز.',
-    durationMinutes: 50,
-    roomUrl: 'https://panah.care/room/sec-981273',
-    sessionNumber: 4,
-  },
-  {
-    id: 'apt-102',
-    clientId: 'cli-2',
-    clientName: 'علی کاظمی',
-    clientAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop',
-    clientPhone: '۰۹۱۲۲۲۲۲۲۲۲',
-    date: '۱۴۰۳/۰۵/۲۰',
-    time: '۱۶:۰۰',
-    type: 'in_person',
-    status: 'confirmed',
-    clientNotes: 'مشاوره حضوری مطب گاندی - بررسی بهبود روابط خانواده',
-    clinicalNotes: '',
-    durationMinutes: 50,
-    sessionNumber: 8,
-  },
-  {
-    id: 'apt-103',
-    clientId: 'cli-3',
-    clientName: 'مینا صادقی',
-    clientAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop',
-    clientPhone: '۰۹۱۲۳۳۳۳۳۳۳',
-    date: '۱۴۰۳/۰۵/۲۰',
-    time: '۱۷:۳۰',
-    type: 'online',
-    status: 'pending',
-    clientNotes: 'جلسه اول آشنایی و ارزیابی اولیه استرس کار در منزل',
-    clinicalNotes: '',
-    durationMinutes: 50,
-    roomUrl: 'https://panah.care/room/sec-331298',
-    sessionNumber: 1,
-  },
-  {
-    id: 'apt-104',
-    clientId: 'cli-4',
-    clientName: 'رضا حسینی',
-    clientAvatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=200&auto=format&fit=crop',
-    clientPhone: '۰۹۱۲۴۴۴۴۴۴۴',
-    date: '۱۴۰۳/۰۵/۱۹',
-    time: '۱۰:۰۰',
-    type: 'online',
-    status: 'completed',
-    clientNotes: 'ادامه ارزیابی مهارت‌های ارتباطی',
-    clinicalNotes: 'مراجع پیشرفت خوبی در ارزیابی خطاهای شناختی نشان داد. تکالیف هفته آینده تعیین گردید.',
-    durationMinutes: 50,
-    sessionNumber: 12,
-  },
-  {
-    id: 'apt-105',
-    clientId: 'cli-5',
-    clientName: 'سارا امینی',
-    clientAvatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=200&auto=format&fit=crop',
-    clientPhone: '۰۹۱۲۵۵۵۵۵۵۵',
-    date: '۱۴۰۳/۰۵/۱۹',
-    time: '۱۱:۳۰',
-    type: 'in_person',
-    status: 'completed',
-    clientNotes: 'بررسی راهکارهای غلبه بر خستگی مزمن و فرسودگی شغلی',
-    clinicalNotes: 'تمرینات آگاهی‌بخشی به بدن و تنظیم برنامه خواب پیشنهاد شد.',
-    durationMinutes: 50,
-    sessionNumber: 5,
-  },
-  {
-    id: 'apt-106',
-    clientId: 'cli-6',
-    clientName: 'محمد جوادی',
-    clientAvatar: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?q=80&w=200&auto=format&fit=crop',
-    clientPhone: '۰۹۱۲۶۶۶۶۶۶۶',
-    date: '۱۴۰۳/۰۵/۱۸',
-    time: '۱۵:۰۰',
-    type: 'online',
-    status: 'canceled',
-    clientNotes: 'لغو توسط مراجع به دلیل سفرهای کاری پیش‌بینی‌نشده',
-    clinicalNotes: 'جلسه جبرانی برای هفته آینده هماهنگ می‌شود.',
-    durationMinutes: 50,
-    sessionNumber: 3,
-  }
-];
+export const initialClients: Client[] = [];
 
-export const initialClients: Client[] = [
-  {
-    id: 'cli-1',
-    name: 'مریم رضایی',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=200&auto=format&fit=crop',
-    phone: '۰۹۱۲۱۱۱۱۱۱۱',
-    email: 'm.rezaei@gmail.com',
-    age: 29,
-    gender: 'زن',
-    lastSessionDate: '۱۴۰۳/۰۵/۲۰',
-    totalSessions: 4,
-    mainConcern: 'اضطراب انتشاریافته و استرس شغلی',
-    status: 'active',
-    confidentialNotes: 'مراجع در سناریوهای شغلی دچار فشار ذهنی زیاد می‌شود. تکنیک‌های ذهن‌آگاهی و بازنویسی شناختی مؤثر بوده‌اند.',
-    initialAssessment: 'علائم متوسط تا شدید اضطراب، بدخوابی در ابتدای شب، حساسیت بالا به بازخوردهای محیط کاری.',
-    emergencyContact: 'همسر: ۰۹۱۲۱۱۱۱۱۲۲'
-  },
-  {
-    id: 'cli-2',
-    name: 'علی کاظمی',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop',
-    phone: '۰۹۱۲۲۲۲۲۲۲۲',
-    email: 'ali.kazemi@yahoo.com',
-    age: 35,
-    gender: 'مرد',
-    lastSessionDate: '۱۴۰۳/۰۵/۲۰',
-    totalSessions: 8,
-    mainConcern: 'چالش‌های ارتباطی و سازگاری خانوادگی',
-    status: 'active',
-    confidentialNotes: 'تمرکز بر تکنیک‌های گوش دادن فعال و ابراز قاطعانه خواسته بدون پرخاشگری.',
-    initialAssessment: 'مشکل در بیان احساسات و تمایل به اجتناب از تعارض‌های سازنده.',
-    emergencyContact: 'برادر: ۰۹۱۲۲۲۲۲۲۳۳'
-  },
-  {
-    id: 'cli-3',
-    name: 'مینا صادقی',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop',
-    phone: '۰۹۱۲۳۳۳۳۳۳۳',
-    email: 'mina.sadeghi@gmail.com',
-    age: 26,
-    gender: 'زن',
-    lastSessionDate: '۱۴۰۳/۰۵/۲۰',
-    totalSessions: 1,
-    mainConcern: 'سردرگمی در مسیر شغلی و استرس تصمیم‌گیری',
-    status: 'active',
-    confidentialNotes: 'جلسه معارفه اولیه انجام شد. نیاز به شفاف‌سازی ارزش‌های شخصی دارد.',
-    initialAssessment: 'مراجع در مرحله تغییر شغلی است و احساس بلاتکلیفی دارد.',
-    emergencyContact: 'مادر: ۰۹۱۲۳۳۳۳۳۴۴'
-  },
-  {
-    id: 'cli-4',
-    name: 'رضا حسینی',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=200&auto=format&fit=crop',
-    phone: '۰۹۱۲۴۴۴۴۴۴۴',
-    email: 'r.hoseini@outlook.com',
-    age: 41,
-    gender: 'مرد',
-    lastSessionDate: '۱۴۰۳/۰۵/۱۹',
-    totalSessions: 12,
-    mainConcern: 'افسردگی خفیف و افت انگیزه کاری',
-    status: 'active',
-    confidentialNotes: 'بهبود چشمگیر در سطح انگیزه روزانه. فعال‌سازی رفتاری به خوبی پیش رفته است.',
-    initialAssessment: 'افت انرژی، احساس ناکارآمدی و کناره‌گیری از فعالیت‌های اجتماعی.',
-    emergencyContact: 'همسر: ۰۹۱۲۴۴۴۴۴۵۵'
-  },
-  {
-    id: 'cli-5',
-    name: 'سارا امینی',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=200&auto=format&fit=crop',
-    phone: '۰۹۱۲۵۵۵۵۵۵۵',
-    email: 'sara.amini@gmail.com',
-    age: 31,
-    gender: 'زن',
-    lastSessionDate: '۱۴۰۳/۰۵/۱۹',
-    totalSessions: 5,
-    mainConcern: 'فرسودگی شغلی و مدیریت مرزهای شخصی',
-    status: 'active',
-    confidentialNotes: 'کار روی تکنیک «نه» گفتن و تعیین مرزهای شفاف در محیط کار ادامه دارد.',
-    initialAssessment: 'کمال‌گرایی افراطی و عدم توانایی در تفویض مسئولیت‌ها.',
-    emergencyContact: 'خواهر: ۰۹۱۲۵۵۵۵۵۶۶'
-  },
-  {
-    id: 'cli-6',
-    name: 'محمد جوادی',
-    avatar: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?q=80&w=200&auto=format&fit=crop',
-    phone: '۰۹۱۲۶۶۶۶۶۶۶',
-    age: 38,
-    gender: 'مرد',
-    lastSessionDate: '۱۴۰۳/۰۴/۲۵',
-    totalSessions: 3,
-    mainConcern: 'سوگ و سازگاری با فقدان',
-    status: 'paused',
-    confidentialNotes: 'فرآیند طبیعی سوگ. مراجع درخواست موقت توقف جلسات را به علت سفر مطرح نمود.',
-    initialAssessment: 'احساس اندوه عمیق پس از فقدان یکی از نزدیکان.',
-    emergencyContact: 'پدر: ۰۹۱۲۶۶۶۶۶۷۷'
-  }
-];
+export const initialAppointments: Appointment[] = [];
 
-export const initialReviews: Review[] = [
-  {
-    id: 'rev-1',
-    clientDisplayName: 'کاربر پناه (ناشناس)',
-    date: '۱۴۰۳/۰۵/۱۸',
-    rating: 5,
-    comment: 'خانم دکتر محمدی فوق‌العاده صبور، دقیق و با درک بالا هستند. بعد از ۴ جلسه احساس می‌کنم کنترل خیلی بهتری روی استرس‌های کاری‌ام پیدا کردم.',
-    sessionType: 'online',
-    isPinned: true,
-    therapistReply: 'سپاس از اعتماد شما. خوشحالم که تمرین‌ها و روند درمان بازخورد مثبتی برای شما داشته است.'
-  },
-  {
-    id: 'rev-2',
-    clientDisplayName: 'م. ر.',
-    date: '۱۴۰۳/۰۵/۱۵',
-    rating: 5,
-    comment: 'محیط جلسه آنلاین بسیار امن و آرام بود. کیفیت صدا و تصویر عالی و راهکارهای ارائه شده کاملاً کاربردی و عملی بودند.',
-    sessionType: 'online',
-    isPinned: true
-  },
-  {
-    id: 'rev-3',
-    clientDisplayName: 'علی ک.',
-    date: '۱۴۰۳/۰۵/۱۰',
-    rating: 5,
-    comment: 'مطب بسیار منظم و آرامش‌بخش بود. روند گفت‌وگو بدون شتاب و با تمرکز بالا پیش رفت. از صبوری خانم دکتر بسیار متشکرم.',
-    sessionType: 'in_person',
-    isPinned: false
-  },
-  {
-    id: 'rev-4',
-    clientDisplayName: 'ن. ا.',
-    date: '۱۴۰۳/۰۴/۲۸',
-    rating: 4,
-    comment: 'جلسات منظم و سودمندی بود. تمارین خانگی بسیار به درک افکار ناخودآگاهم کمک کرد.',
-    sessionType: 'online',
-    isPinned: false
-  }
-];
+export const initialReviews: Review[] = [];
 
-export const initialNotifications: SystemNotification[] = [
-  {
-    id: 'notif-1',
-    title: 'نوبت آنلاین جدید ثبت شد',
-    message: 'مراجع «مینا صادقی» برای امروز ساعت ۱۷:۳۰ نوبت آنلاین درخواست کرده است.',
-    date: '۱۰ دقيقه پیش',
-    isRead: false,
-    type: 'appointment'
-  },
-  {
-    id: 'notif-2',
-    title: 'نظر جدید دریافت شد',
-    message: 'مراجع ناآشنا نظر جدیدی با ۵ ستاره برای شما ثبت کرده است.',
-    date: 'دیروز',
-    isRead: false,
-    type: 'review'
-  },
-  {
-    id: 'notif-3',
-    title: 'تأییدیه سیستم پناه',
-    message: 'گواهی همکاری سالانه شما در سامانه پناه به‌روزرسانی شد.',
-    date: '۳ روز پیش',
-    isRead: true,
-    type: 'system'
-  }
-];
+export const initialNotifications: SystemNotification[] = [];
+
+export const initialWorkshops: Workshop[] = [];
+
+
+
+

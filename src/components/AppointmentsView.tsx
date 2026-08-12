@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { 
   Calendar as CalendarIcon, 
+  User,
   ListFilter, 
   Clock, 
   Video, 
@@ -57,13 +58,13 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
           {/* Search box */}
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-[#A2A59C] absolute right-3.5 top-3 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#D3DDD0] absolute right-3.5 top-3 pointer-events-none" />
             <input
               type="text"
               placeholder="جستجو بر اساس نام مراجع..."
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              className="w-full pr-10 pl-4 py-2.5 text-xs rounded-2xl bg-[#141513]/70 border border-white/10 text-[#ECECE6] focus:border-[#8FA89B] focus:outline-none transition-all placeholder:text-[#A2A59C]/60"
+              className="w-full pr-10 pl-4 py-2.5 text-xs rounded-2xl bg-[#5A564F] border border-white/10 text-[#F8F5EF] focus:border-[#A3B69A] focus:outline-none transition-all placeholder:text-[#D8D2C8]/60"
             />
           </div>
 
@@ -73,7 +74,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
               <button
                 onClick={() => setViewMode('list')}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
-                  viewMode === 'list' ? 'bg-[#8FA89B] text-[#141513] font-bold shadow-xs' : 'text-[#A2A59C] hover:text-[#ECECE6]'
+                  viewMode === 'list' ? 'bg-[#A3B69A] text-[#47443E] font-bold shadow-xs' : 'text-[#D8D2C8] hover:text-[#F8F5EF]'
                 }`}
               >
                 <ListFilter className="w-3.5 h-3.5" />
@@ -82,7 +83,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
               <button
                 onClick={() => setViewMode('calendar')}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
-                  viewMode === 'calendar' ? 'bg-[#8FA89B] text-[#141513] font-bold shadow-xs' : 'text-[#A2A59C] hover:text-[#ECECE6]'
+                  viewMode === 'calendar' ? 'bg-[#A3B69A] text-[#47443E] font-bold shadow-xs' : 'text-[#D8D2C8] hover:text-[#F8F5EF]'
                 }`}
               >
                 <CalendarDays className="w-3.5 h-3.5" />
@@ -92,7 +93,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
 
             <button
               onClick={onOpenNewAppointmentModal}
-              className="px-5 py-2.5 rounded-full bg-[#8FA89B] hover:bg-[#738A7E] text-[#141513] text-xs font-bold shadow-md shadow-[#8FA89B]/15 transition-all flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 rounded-full bg-[#A3B69A] hover:opacity-90 text-[#47443E] text-xs font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>افزودن نوبت دستی</span>
@@ -104,7 +105,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10 text-xs">
           {/* Status filters */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[#A2A59C] font-medium ml-2">وضعیت:</span>
+            <span className="text-[#D8D2C8] font-medium ml-2">وضعیت:</span>
             {[
               { id: 'all', label: 'همه' },
               { id: 'confirmed', label: 'تأیید شده' },
@@ -117,8 +118,8 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                 onClick={() => setFilterStatus(st.id as any)}
                 className={`px-3 py-1 rounded-full border transition-all cursor-pointer ${
                   filterStatus === st.id
-                    ? 'bg-[#8FA89B] text-[#141513] border-[#8FA89B] font-bold'
-                    : 'bg-white/5 text-[#A2A59C] border-white/10 hover:bg-white/10 hover:text-[#ECECE6]'
+                    ? 'bg-[#A3B69A] text-[#47443E] border-[#A3B69A] font-bold'
+                    : 'bg-white/5 text-[#D8D2C8] border-white/10 hover:bg-white/10 hover:text-[#F8F5EF]'
                 }`}
               >
                 {st.label}
@@ -128,13 +129,13 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
 
           {/* Session type filters */}
           <div className="flex items-center gap-1.5">
-            <span className="text-[#A2A59C] font-medium ml-2">نوع جلسه:</span>
+            <span className="text-[#D8D2C8] font-medium ml-2">نوع جلسه:</span>
             <button
               onClick={() => setFilterType('all')}
               className={`px-3 py-1 rounded-full border transition-all cursor-pointer ${
                 filterType === 'all'
-                  ? 'bg-[#8FA89B]/20 text-[#8FA89B] border-[#8FA89B] font-bold'
-                  : 'bg-white/5 text-[#A2A59C] border-white/10'
+                  ? 'bg-[#A3B69A]/20 text-[#D3DDD0] border-[#A3B69A] font-bold'
+                  : 'bg-white/5 text-[#D8D2C8] border-white/10'
               }`}
             >
               همه
@@ -143,8 +144,8 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
               onClick={() => setFilterType('online')}
               className={`px-3 py-1 rounded-full border transition-all cursor-pointer ${
                 filterType === 'online'
-                  ? 'bg-[#8FA89B]/20 text-[#8FA89B] border-[#8FA89B] font-bold'
-                  : 'bg-white/5 text-[#A2A59C] border-white/10'
+                  ? 'bg-[#A3B69A]/20 text-[#D3DDD0] border-[#A3B69A] font-bold'
+                  : 'bg-white/5 text-[#D8D2C8] border-white/10'
               }`}
             >
               آنلاین
@@ -153,8 +154,8 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
               onClick={() => setFilterType('in_person')}
               className={`px-3 py-1 rounded-full border transition-all cursor-pointer ${
                 filterType === 'in_person'
-                  ? 'bg-[#8FA89B]/20 text-[#8FA89B] border-[#8FA89B] font-bold'
-                  : 'bg-white/5 text-[#A2A59C] border-white/10'
+                  ? 'bg-[#A3B69A]/20 text-[#D3DDD0] border-[#A3B69A] font-bold'
+                  : 'bg-white/5 text-[#D8D2C8] border-white/10'
               }`}
             >
               حضوری
@@ -166,9 +167,9 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
       {/* Appointments Render Mode */}
       {filteredAppointments.length === 0 ? (
         <div className="glass-panel rounded-3xl p-12 text-center max-w-md mx-auto space-y-3">
-          <CalendarIcon className="w-12 h-12 text-[#8FA89B] mx-auto opacity-60" />
-          <h3 className="text-base font-bold text-[#ECECE6]">نوبتی یافت نشد</h3>
-          <p className="text-xs text-[#A2A59C] leading-relaxed">
+          <CalendarIcon className="w-12 h-12 text-[#A3B69A] mx-auto opacity-60" />
+          <h3 className="text-base font-bold text-[#F8F5EF]">نوبتی یافت نشد</h3>
+          <p className="text-xs text-[#D8D2C8] leading-relaxed">
             هیچ نوبتی با فیلترهای انتخاب شده مطابقت ندارد. می‌توانید فیلتر را تغییر داده یا نوبت جدیدی تعریف کنید.
           </p>
         </div>
@@ -182,31 +183,37 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
             >
               {/* Left: Avatar & Main info */}
               <div className="flex items-start gap-4">
-                <img
-                  src={apt.clientAvatar}
-                  alt={apt.clientName}
-                  className="w-14 h-14 rounded-2xl object-cover border border-white/10 shadow-2xs flex-shrink-0"
-                />
+                {apt.clientAvatar ? (
+                  <img
+                    src={apt.clientAvatar}
+                    alt={apt.clientName}
+                    className="w-14 h-14 rounded-2xl object-cover border border-white/10 shadow-2xs flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-[#A3B69A]/20 border border-[#A3B69A]/30 flex items-center justify-center flex-shrink-0 text-[#D3DDD0]">
+                    <User className="w-7 h-7" />
+                  </div>
+                )}
                 <div className="space-y-1">
                   <div className="flex items-center gap-2.5">
-                    <h4 className="text-base font-bold text-[#ECECE6]">{apt.clientName}</h4>
+                    <h4 className="text-base font-bold text-[#F8F5EF]">{apt.clientName}</h4>
                     <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-semibold ${
                       apt.type === 'online'
-                        ? 'bg-[#8FA89B]/20 text-[#8FA89B] border border-[#8FA89B]/30'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        ? 'bg-[#A3B69A]/20 text-[#D3DDD0] border border-[#A3B69A]/30'
+                        : 'bg-[#B69472]/20 text-[#D8D2C8] border border-[#B69472]/30'
                     }`}>
                       {apt.type === 'online' ? 'مشاوره تصویری آنلاین' : 'حضوری مطب'}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-[#A2A59C]">
-                    <div className="flex items-center gap-1 font-semibold text-[#ECECE6]">
-                      <CalendarIcon className="w-3.5 h-3.5 text-[#8FA89B]" />
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-[#D8D2C8]">
+                    <div className="flex items-center gap-1 font-semibold text-[#F8F5EF]">
+                      <CalendarIcon className="w-3.5 h-3.5 text-[#D3DDD0]" />
                       <span>{apt.date}</span>
                     </div>
                     <span>•</span>
-                    <div className="flex items-center gap-1 font-semibold text-[#ECECE6]">
-                      <Clock className="w-3.5 h-3.5 text-[#8FA89B]" />
+                    <div className="flex items-center gap-1 font-semibold text-[#F8F5EF]">
+                      <Clock className="w-3.5 h-3.5 text-[#D3DDD0]" />
                       <span>ساعت {apt.time} ({apt.durationMinutes} دقیقه)</span>
                     </div>
                     {apt.sessionNumber && (
@@ -218,8 +225,8 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                   </div>
 
                   {apt.clientNotes && (
-                    <p className="text-xs text-[#A2A59C] pt-1">
-                      <span className="font-semibold text-[#ECECE6]">توضیحات مراجع:</span> {apt.clientNotes}
+                    <p className="text-xs text-[#D8D2C8] pt-1">
+                      <span className="font-semibold text-[#F8F5EF]">توضیحات مراجع:</span> {apt.clientNotes}
                     </p>
                   )}
                 </div>
@@ -231,28 +238,28 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                 <select
                   value={apt.status}
                   onChange={(e) => onUpdateStatus(apt.id, e.target.value as AppointmentStatus)}
-                  className={`text-xs px-3 py-2 rounded-2xl font-semibold border focus:outline-none transition-all cursor-pointer bg-[#141513] text-[#ECECE6] ${
+                  className={`text-xs px-3 py-2 rounded-2xl font-semibold border focus:outline-none transition-all cursor-pointer bg-[#5A564F] text-[#F8F5EF] ${
                     apt.status === 'confirmed'
-                      ? 'border-emerald-500/40 text-emerald-300'
+                      ? 'border-[#A3B69A] text-[#D3DDD0]'
                       : apt.status === 'completed'
-                      ? 'border-slate-500/40 text-slate-300'
+                      ? 'border-white/20 text-[#D8D2C8]'
                       : apt.status === 'pending'
-                      ? 'border-amber-500/40 text-amber-300'
-                      : 'border-rose-500/40 text-rose-300'
+                      ? 'border-[#B69472] text-[#D8D2C8]'
+                      : 'border-[#B69472] text-[#F8F5EF]'
                   }`}
                 >
-                  <option value="confirmed">تأیید شده</option>
-                  <option value="pending">در انتظار تأیید</option>
-                  <option value="completed">انجام شد</option>
-                  <option value="canceled">لغو شد</option>
+                  <option value="confirmed" className="bg-[#5A564F] text-[#F8F5EF]">تأیید شده</option>
+                  <option value="pending" className="bg-[#5A564F] text-[#F8F5EF]">در انتظار تأیید</option>
+                  <option value="completed" className="bg-[#5A564F] text-[#F8F5EF]">انجام شد</option>
+                  <option value="canceled" className="bg-[#5A564F] text-[#F8F5EF]">لغو شد</option>
                 </select>
 
                 {/* Notes Button */}
                 <button
                   onClick={() => onOpenNotesModal(apt)}
-                  className="px-3.5 py-2 rounded-2xl bg-white/5 hover:bg-white/10 text-[#ECECE6] border border-white/10 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-2xl bg-white/5 hover:bg-white/10 text-[#F8F5EF] border border-white/10 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
                 >
-                  <FileText className="w-3.5 h-3.5 text-[#A2A59C]" />
+                  <FileText className="w-3.5 h-3.5 text-[#D3DDD0]" />
                   <span>پرونده / یادداشت</span>
                 </button>
 
@@ -260,7 +267,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                 {apt.type === 'online' && (apt.status === 'confirmed' || apt.status === 'pending') && (
                   <button
                     onClick={() => onStartOnlineSession(apt)}
-                    className="px-5 py-2 rounded-full bg-[#8FA89B] hover:bg-[#738A7E] text-[#141513] text-xs font-bold shadow-md shadow-[#8FA89B]/15 transition-all flex items-center gap-1.5 cursor-pointer"
+                    className="px-5 py-2 rounded-full bg-[#A3B69A] hover:opacity-90 text-[#47443E] text-xs font-bold shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
                   >
                     <Video className="w-3.5 h-3.5" />
                     <span>ورود به جلسه</span>
@@ -276,9 +283,9 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
           {Object.keys(groupedByDate).map((dateKey) => (
             <div key={dateKey} className="space-y-3">
               <div className="flex items-center gap-2 pb-1 border-b border-white/10">
-                <CalendarDays className="w-4 h-4 text-[#8FA89B]" />
-                <h3 className="text-sm font-bold text-[#ECECE6]">{dateKey}</h3>
-                <span className="text-xs text-[#A2A59C]">({groupedByDate[dateKey].length} نوبت)</span>
+                <CalendarDays className="w-4 h-4 text-[#D3DDD0]" />
+                <h3 className="text-sm font-bold text-[#F8F5EF]">{dateKey}</h3>
+                <span className="text-xs text-[#D8D2C8]">({groupedByDate[dateKey].length} نوبت)</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -286,32 +293,38 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                   <div key={apt.id} className="glass-panel rounded-3xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <img
-                          src={apt.clientAvatar}
-                          alt={apt.clientName}
-                          className="w-10 h-10 rounded-xl object-cover border border-white/10"
-                        />
+                        {apt.clientAvatar ? (
+                          <img
+                            src={apt.clientAvatar}
+                            alt={apt.clientName}
+                            className="w-10 h-10 rounded-xl object-cover border border-white/10"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-xl bg-[#A3B69A]/20 border border-[#A3B69A]/30 flex items-center justify-center flex-shrink-0 text-[#D3DDD0]">
+                            <User className="w-5 h-5" />
+                          </div>
+                        )}
                         <div>
-                          <h4 className="text-sm font-bold text-[#ECECE6]">{apt.clientName}</h4>
-                          <span className="text-xs text-[#A2A59C] font-semibold">ساعت {apt.time}</span>
+                          <h4 className="text-sm font-bold text-[#F8F5EF]">{apt.clientName}</h4>
+                          <span className="text-xs text-[#D8D2C8] font-semibold">ساعت {apt.time}</span>
                         </div>
                       </div>
 
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                        apt.type === 'online' ? 'bg-[#8FA89B]/20 text-[#8FA89B]' : 'bg-amber-500/20 text-amber-300'
+                        apt.type === 'online' ? 'bg-[#A3B69A]/20 text-[#D3DDD0]' : 'bg-[#B69472]/20 text-[#D8D2C8]'
                       }`}>
                         {apt.type === 'online' ? 'آنلاین' : 'حضوری'}
                       </span>
                     </div>
 
                     <div className="pt-2 border-t border-white/10 flex items-center justify-between">
-                      <span className="text-xs text-[#A2A59C]">
+                      <span className="text-xs text-[#D8D2C8]">
                         وضعیت: {apt.status === 'confirmed' ? 'تأیید شده' : apt.status === 'completed' ? 'انجام شد' : 'در انتظار'}
                       </span>
                       {apt.type === 'online' && (
                         <button
                           onClick={() => onStartOnlineSession(apt)}
-                          className="text-xs text-[#8FA89B] hover:text-[#ECECE6] font-bold flex items-center gap-1 cursor-pointer"
+                          className="text-xs text-[#A3B69A] hover:text-[#D3DDD0] font-bold flex items-center gap-1 cursor-pointer"
                         >
                           <Video className="w-3.5 h-3.5" />
                           <span>شروع</span>

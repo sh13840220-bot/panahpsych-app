@@ -4,7 +4,38 @@ export type AppointmentStatus = 'confirmed' | 'pending' | 'completed' | 'cancele
 
 export type ClientStatus = 'active' | 'completed' | 'paused';
 
-export type NavTab = 'dashboard' | 'appointments' | 'clients' | 'reviews' | 'profile' | 'settings';
+export type NavTab = 'dashboard' | 'appointments' | 'clients' | 'workshops' | 'profile' | 'settings';
+
+export interface WorkshopParticipant {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+  universityOrField?: string;
+  registeredAt: string;
+  status: 'confirmed' | 'pending';
+}
+
+export interface Workshop {
+  id: string;
+  title: string;
+  instructorName: string;
+  instructorTitle?: string;
+  date: string; // e.g., '۱۴۰۳/۰۶/۱۵'
+  time: string; // e.g., '۱۶:۰۰ تا ۱۹:۰۰'
+  durationHours: number;
+  capacity: number;
+  registeredCount: number;
+  price: number; // 0 for free
+  format: 'online' | 'in_person';
+  locationOrLink?: string;
+  targetAudience: string;
+  description: string;
+  prerequisites?: string;
+  createdAt: string;
+  isPublished: boolean;
+  participants: WorkshopParticipant[];
+}
 
 export interface TherapistProfile {
   id: string;

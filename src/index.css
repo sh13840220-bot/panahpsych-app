@@ -2,73 +2,270 @@
 
 @layer base {
   :root {
-    --bg-main: #141513;
-    --bg-card: rgba(28, 30, 27, 0.65);
-    --color-primary: #8FA89B;
-    --color-primary-dark: #738A7E;
-    --color-accent-dark: #0F100E;
-    --text-primary: #ECECE6;
-    --text-secondary: #A2A59C;
-    --border-glass: rgba(255, 255, 255, 0.08);
+    /* =========================
+       DARK MODE
+       ========================= */
+    --bg-main: #47443E;
+    --bg-card: #5A564F;
+
+    --color-primary: #A3B69A;
+    --color-primary-dark: #A3B69A;
+
+    --color-accent-dark: #B69472;
+    --color-accent: #B69472;
+
+    --text-primary: #F8F5EF;
+    --text-secondary: #D8D2C8;
+
+    --border-glass: rgba(211, 221, 208, 0.14);
+
+    --header-bg: rgba(71, 68, 62, 0.82);
+    --header-border: rgba(211, 221, 208, 0.12);
+
+    --menu-bg: rgba(71, 68, 62, 0.96);
+    --divider: rgba(182, 148, 114, 0.18);
+    --icon-bg: rgba(211, 221, 208, 0.12);
+
+    --toggle-border: rgba(182, 148, 114, 0.28);
+
+    --btn-primary-bg: #A3B69A;
+    --btn-primary-text: #47443E;
+
+    /* Specialty / Badge */
+    --specialty-tag-bg: rgba(163, 182, 154, 0.18);
+    --specialty-tag-text: #D3DDD0;
+    --specialty-tag-border: #A3B69A;
+
+    --badge-medical-council-bg: rgba(163, 182, 154, 0.18);
+    --badge-medical-council-text: #D3DDD0;
+    --badge-medical-council-border: #A3B69A;
+
+    --badge-inperson-bg: rgba(163, 182, 154, 0.18);
+    --badge-inperson-text: #D3DDD0;
+    --badge-inperson-border: #A3B69A;
+
+    --badge-online-bg: rgba(211, 221, 208, 0.12);
+    --badge-online-text: #D3DDD0;
+    --badge-online-border: #D3DDD0;
+
+    /* Appointment Status */
+    --status-confirmed-bg: rgba(163, 182, 154, 0.18);
+    --status-confirmed-text: #D3DDD0;
+    --status-confirmed-border: #A3B69A;
+
+    --status-pending-bg: rgba(182, 148, 114, 0.18);
+    --status-pending-text: #D8D2C8;
+    --status-pending-border: #B69472;
+
+    --status-cancelled-bg: rgba(182, 148, 114, 0.14);
+    --status-cancelled-text: #F8F5EF;
+    --status-cancelled-border: #B69472;
+  }
+
+  .light-theme {
+    /* =========================
+       LIGHT MODE
+       ========================= */
+    --bg-main: #E2E4DD;
+    --bg-card: #B6C1A8;
+
+    --color-primary: #7D8B70;
+    --color-primary-dark: #20301E;
+
+    --color-accent-dark: #423828;
+    --color-accent: #423828;
+
+    --text-primary: #20301E;
+    --text-secondary: #423828;
+
+    --border-glass: rgba(66, 56, 40, 0.20);
+
+    --header-bg: rgba(226, 228, 221, 0.82);
+    --header-border: rgba(66, 56, 40, 0.16);
+
+    --menu-bg: rgba(226, 228, 221, 0.96);
+    --divider: rgba(66, 56, 40, 0.16);
+    --icon-bg: rgba(125, 139, 112, 0.18);
+
+    --toggle-border: rgba(66, 56, 40, 0.25);
+
+    --btn-primary-bg: #20301E;
+    --btn-primary-text: #E2E4DD;
+
+    /* Specialty / Badge */
+    --specialty-tag-bg: rgba(125, 139, 112, 0.18);
+    --specialty-tag-text: #20301E;
+    --specialty-tag-border: #7D8B70;
+
+    --badge-medical-council-bg: rgba(125, 139, 112, 0.18);
+    --badge-medical-council-text: #20301E;
+    --badge-medical-council-border: #7D8B70;
+
+    --badge-inperson-bg: rgba(125, 139, 112, 0.18);
+    --badge-inperson-text: #20301E;
+    --badge-inperson-border: #7D8B70;
+
+    --badge-online-bg: rgba(182, 193, 168, 0.35);
+    --badge-online-text: #20301E;
+    --badge-online-border: #7D8B70;
+
+    /* Appointment Status */
+    --status-confirmed-bg: rgba(125, 139, 112, 0.18);
+    --status-confirmed-text: #20301E;
+    --status-confirmed-border: #7D8B70;
+
+    --status-pending-bg: rgba(66, 56, 40, 0.10);
+    --status-pending-text: #423828;
+    --status-pending-border: #423828;
+
+    --status-cancelled-bg: rgba(66, 56, 40, 0.08);
+    --status-cancelled-text: #20301E;
+    --status-cancelled-border: #423828;
   }
 
   body {
-    font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #141513;
-    color: #ECECE6;
+    font-family: "Vazirmatn", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
     overflow-x: hidden;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
   }
 }
 
-/* Glassmorphism Classes (Japandi Dark Style) */
+/* =========================
+   GLASSMORPHISM
+   ========================= */
+
 .glass-panel {
-  background: rgba(28, 30, 27, 0.65);
+  background: var(--bg-card);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.35), 0 2px 8px -2px rgba(0, 0, 0, 0.2);
+
+  border: 1px solid var(--border-glass);
+
+  box-shadow:
+    0 12px 36px -8px rgba(0, 0, 0, 0.18),
+    0 2px 8px -2px rgba(0, 0, 0, 0.08);
+
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 .glass-panel-hover {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-panel-hover:hover {
-  background: rgba(36, 39, 35, 0.75);
-  box-shadow: 0 16px 44px -8px rgba(0, 0, 0, 0.45), 0 4px 12px -2px rgba(0, 0, 0, 0.25);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(90, 86, 79, 0.82);
+
+  box-shadow:
+    0 16px 44px -8px rgba(0, 0, 0, 0.22),
+    0 4px 12px -2px rgba(0, 0, 0, 0.12);
+
+  border-color: rgba(211, 221, 208, 0.22);
 }
+
+.light-theme .glass-panel-hover:hover {
+  background: rgba(182, 193, 168, 0.78);
+
+  box-shadow:
+    0 16px 44px -8px rgba(32, 48, 30, 0.10),
+    0 4px 12px -2px rgba(32, 48, 30, 0.05);
+
+  border-color: rgba(66, 56, 40, 0.22);
+}
+
+/* =========================
+   GLASS PILL
+   ========================= */
 
 .glass-pill {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(211, 221, 208, 0.08);
+
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+
+  border: 1px solid rgba(211, 221, 208, 0.12);
 }
 
+.light-theme .glass-pill {
+  background: rgba(125, 139, 112, 0.10);
+  border: 1px solid rgba(66, 56, 40, 0.12);
+}
+
+/* =========================
+   GLASS INPUT
+   ========================= */
+
 .glass-input {
-  background: rgba(20, 21, 19, 0.7);
+  background: rgba(71, 68, 62, 0.78);
+
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #ECECE6;
+
+  border: 1px solid rgba(211, 221, 208, 0.12);
+
+  color: var(--text-primary);
 }
 
 .glass-input:focus {
-  background: rgba(26, 28, 25, 0.9);
-  border-color: #8FA89B;
+  background: rgba(90, 86, 79, 0.92);
+  border-color: #A3B69A;
   outline: none;
 }
 
-.glass-modal {
-  background: rgba(22, 24, 21, 0.94);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 24px 68px -12px rgba(0, 0, 0, 0.6);
+.light-theme .glass-input {
+  background: rgba(226, 228, 221, 0.86);
+
+  border: 1px solid rgba(66, 56, 40, 0.15);
+
+  color: #20301E;
 }
 
-/* Custom quiet dark scrollbar */
+.light-theme .glass-input:focus {
+  background: #E2E4DD;
+  border-color: #7D8B70;
+  outline: none;
+}
+
+/* =========================
+   GLASS MODAL
+   ========================= */
+
+.glass-modal {
+  background: rgba(71, 68, 62, 0.96);
+
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+
+  border: 1px solid rgba(211, 221, 208, 0.14);
+
+  box-shadow:
+    0 24px 68px -12px rgba(0, 0, 0, 0.35);
+
+  color: #20301E;
+}
+
+.light-theme .glass-modal {
+  background: rgba(226, 228, 221, 0.97);
+
+  border: 1px solid rgba(66, 56, 40, 0.14);
+
+  box-shadow:
+    0 24px 68px -12px rgba(32, 48, 30, 0.12);
+
+  color: #20301E;
+}
+
+/* =========================
+   SCROLLBAR
+   ========================= */
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -79,28 +276,45 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(211, 221, 208, 0.18);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(143, 168, 155, 0.4);
+  background: rgba(182, 148, 114, 0.40);
 }
 
-/* Footer Styling */
+.light-theme ::-webkit-scrollbar-thumb {
+  background: rgba(66, 56, 40, 0.20);
+}
+
+.light-theme ::-webkit-scrollbar-thumb:hover {
+  background: rgba(66, 56, 40, 0.34);
+}
+
+/* =========================
+   FOOTER / COLLAB
+   ========================= */
+
 .collab-note {
   text-align: center;
+
   padding: 12px 16px;
-  background: rgba(143, 168, 155, 0.12);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+  background: rgba(182, 148, 114, 0.10);
+
+  border-top: 1px solid rgba(182, 148, 114, 0.14);
+  border-bottom: 1px solid rgba(182, 148, 114, 0.14);
 }
 
 .collab-note a {
-  color: #8FA89B;
+  color: #B69472;
+
   font-size: 13px;
   font-weight: 600;
+
   text-decoration: none;
+
   transition: opacity 0.2s;
 }
 
@@ -111,9 +325,13 @@
 
 footer {
   width: 100%;
-  background: #0F100E;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+
+  background: #47443E;
+
+  border-top: 1px solid rgba(211, 221, 208, 0.10);
+
   padding: 32px 24px 24px;
+
   margin-top: auto;
 }
 
@@ -124,20 +342,24 @@ footer.footer-short {
 .footer-inner {
   max-width: 1280px;
   margin: 0 auto;
+
   display: flex;
   flex-wrap: wrap;
+
   justify-content: space-between;
   align-items: flex-start;
+
   gap: 24px;
 }
 
 .footer-text {
-  color: #ECECE6;
+  color: #F8F5EF;
 }
 
 .footer-social-group {
   display: flex;
   flex-wrap: wrap;
+
   gap: 12px;
   align-items: center;
 }
@@ -145,28 +367,40 @@ footer.footer-short {
 .footer-social {
   display: inline-flex;
   align-items: center;
+
   gap: 8px;
+
   padding: 8px 16px;
+
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #A2A59C;
+
+  background: rgba(211, 221, 208, 0.07);
+
+  border: 1px solid rgba(211, 221, 208, 0.10);
+
+  color: #D8D2C8;
+
   font-size: 12px;
   font-weight: 600;
+
   text-decoration: none;
+
   transition: all 0.2s ease;
 }
 
 .footer-social svg {
   width: 16px;
   height: 16px;
+
   stroke: currentColor;
 }
 
 .footer-social:hover:not(.footer-social-disabled) {
-  background: rgba(143, 168, 155, 0.2);
-  color: #ECECE6;
-  border-color: rgba(143, 168, 155, 0.4);
+  background: rgba(163, 182, 154, 0.16);
+
+  color: #D3DDD0;
+
+  border-color: rgba(163, 182, 154, 0.34);
 }
 
 .footer-social-disabled {
@@ -174,4 +408,167 @@ footer.footer-short {
   cursor: not-allowed;
 }
 
+/* =========================
+   LIGHT MODE FOOTER
+   ========================= */
 
+.light-theme footer {
+  background: #E2E4DD;
+  border-top-color: rgba(66, 56, 40, 0.10);
+}
+
+.light-theme .footer-text {
+  color: #20301E;
+}
+
+.light-theme .footer-social {
+  background: rgba(125, 139, 112, 0.08);
+
+  border-color: rgba(66, 56, 40, 0.10);
+
+  color: #423828;
+}
+
+.light-theme .footer-social:hover:not(.footer-social-disabled) {
+  background: rgba(125, 139, 112, 0.18);
+
+  color: #20301E;
+
+  border-color: rgba(66, 56, 40, 0.22);
+}
+
+.light-theme .collab-note {
+  background: rgba(182, 193, 168, 0.24);
+
+  border-color: rgba(66, 56, 40, 0.10);
+}
+
+.light-theme .collab-note a {
+  color: #423828;
+}
+
+/* =========================================================
+   EXPLICIT LIGHT THEME OVERRIDES FOR HARDCODED TAILWIND COLORS
+   User Provided Palette for Day Mode ONLY:
+   - Logo, main elements, headings: #20301E
+   - Elements, mid-levels: #7D8B70
+   - Backgrounds, cards, breathing space: #B6C1A8
+   - Main background, paper: #E2E4DD
+   - Details, lines, textures: #423828
+   ========================================================= */
+
+.light-theme [class*="bg-[#47443E]"],
+.light-theme [class*="bg-[#47443e]"] {
+  background-color: #E2E4DD !important;
+}
+
+.light-theme [class*="bg-[#5A564F]"],
+.light-theme [class*="bg-[#5a564f]"] {
+  background-color: #B6C1A8 !important;
+}
+
+.light-theme [class*="bg-[#A3B69A]"],
+.light-theme [class*="bg-[#a3b69a]"] {
+  background-color: #7D8B70 !important;
+}
+
+.light-theme [class*="bg-[#D3DDD0]"],
+.light-theme [class*="bg-[#d3ddd0]"] {
+  background-color: #20301E !important;
+}
+
+.light-theme [class*="bg-[#B69472]"],
+.light-theme [class*="bg-[#b69472]"] {
+  background-color: #423828 !important;
+}
+
+.light-theme [class*="bg-[#F8F5EF]"],
+.light-theme [class*="bg-[#f8f5ef]"] {
+  background-color: #E2E4DD !important;
+}
+
+.light-theme [class*="bg-[#D8D2C8]"],
+.light-theme [class*="bg-[#d8d2c8]"] {
+  background-color: #B6C1A8 !important;
+}
+
+/* Text Colors */
+.light-theme [class*="text-[#F8F5EF]"],
+.light-theme [class*="text-[#f8f5ef]"] {
+  color: #20301E !important;
+}
+
+.light-theme [class*="text-[#D8D2C8]"],
+.light-theme [class*="text-[#d8d2c8]"] {
+  color: #423828 !important;
+}
+
+.light-theme [class*="text-[#D3DDD0]"],
+.light-theme [class*="text-[#d3ddd0]"] {
+  color: #20301E !important;
+}
+
+.light-theme [class*="text-[#A3B69A]"],
+.light-theme [class*="text-[#a3b69a]"] {
+  color: #20301E !important;
+}
+
+.light-theme [class*="text-[#B69472]"],
+.light-theme [class*="text-[#b69472]"] {
+  color: #423828 !important;
+}
+
+.light-theme [class*="text-[#47443E]"],
+.light-theme [class*="text-[#47443e]"] {
+  color: #E2E4DD !important;
+}
+
+.light-theme [class*="text-[#5A564F]"],
+.light-theme [class*="text-[#5a564f]"] {
+  color: #20301E !important;
+}
+
+/* Border Colors */
+.light-theme [class*="border-[#A3B69A]"],
+.light-theme [class*="border-[#a3b69a]"] {
+  border-color: #7D8B70 !important;
+}
+
+.light-theme [class*="border-[#B69472]"],
+.light-theme [class*="border-[#b69472]"] {
+  border-color: #423828 !important;
+}
+
+.light-theme [class*="border-[#D3DDD0]"],
+.light-theme [class*="border-[#d3ddd0]"] {
+  border-color: #7D8B70 !important;
+}
+
+.light-theme [class*="border-[#D8D2C8]"],
+.light-theme [class*="border-[#d8d2c8]"] {
+  border-color: #423828 !important;
+}
+
+.light-theme [class*="border-[#F8F5EF]"],
+.light-theme [class*="border-[#f8f5ef]"] {
+  border-color: #20301E !important;
+}
+
+.light-theme [class*="border-white/10"],
+.light-theme [class*="border-white/20"],
+.light-theme [class*="border-white/5"],
+.light-theme [class*="border-white/15"],
+.light-theme [class*="border-white/30"],
+.light-theme [class*="border-white/40"] {
+  border-color: rgba(66, 56, 40, 0.20) !important;
+}
+
+.light-theme [class*="bg-white/5"],
+.light-theme [class*="bg-white/10"] {
+  background-color: rgba(125, 139, 112, 0.15) !important;
+}
+
+.light-theme input::placeholder,
+.light-theme textarea::placeholder {
+  color: rgba(66, 56, 40, 0.60) !important;
+}

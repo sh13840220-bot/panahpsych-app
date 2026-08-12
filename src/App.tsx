@@ -1,17 +1,32 @@
-import React, { useState } from 'react';
-import { NavTab, Appointment, AppointmentStatus, Client, Review, SystemNotification, TherapistProfile } from './types';
+import React, { useState, useEffect } from 'react';
+import { createClient } from '@supabase/supabase-js';
+
+const SUPABASE_URL = 'https://acacyggmexbcbuggzwba.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjYWN5Z2dtZXhiY2J1Z2d6d2JhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYxMDIxOTcsImV4cCI6MjEwMTY3ODE5N30.OKsIKwfIN7c9KhAfnUKhrntONeOWFNRANJ65HZnSNBc';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+  },
+  global: {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => (typeof window !== 'undefined' && window.fetch ? window.fetch(input, init) : fetch(input, init)),
+  },
+});
+
+import { NavTab, Appointment, AppointmentStatus, Client, SystemNotification, TherapistProfile, Workshop, WorkshopParticipant } from './types';
 import { 
   initialTherapistProfile, 
   initialAppointments, 
   initialClients, 
-  initialReviews, 
-  initialNotifications 
+  initialNotifications,
+  initialWorkshops
 } from './data/mockData';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
 import { AppointmentsView } from './components/AppointmentsView';
 import { ClientsView } from './components/ClientsView';
-import { ReviewsView } from './components/ReviewsView';
+import { WorkshopsView } from './components/WorkshopsView';
 import { ProfileView } from './components/ProfileView';
 import { SettingsView } from './components/SettingsView';
 import { OnlineSessionModal } from './components/OnlineSessionModal';
@@ -23,13 +38,59 @@ export default function App() {
   // Navigation & UI state
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
+  const [userName, setUserName] = useState<string>('روانشناس');
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    return (localStorage.getItem('panah_theme') as 'dark' | 'light') || 'dark';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('panah_theme', theme);
+    if (theme === 'light') {
+      document.documentElement.classList.add('light-theme');
+    } else {
+      document.documentElement.classList.remove('light-theme');
+    }
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme(prev => prev === 'light' ? 'dark' : 'light');
+  };
+
+  useEffect(() => {
+    async function getUserData() {
+      try {
+        // دریافت اطلاعات جلسه فعال
+        const { data } = await supabase.auth.getSession();
+        const session = data?.session;
+        
+        if (!session) {
+          // اگر روانشناس لاگین نکرده بود و در محیط تولید اصلی بود، بفرستش به صفحه ورود سایت اصلی
+          const isDevPreview = window.location.hostname.includes('run.app') || 
+                              window.location.hostname.includes('localhost') || 
+                              window.location.hostname.includes('127.0.0.1');
+          if (!isDevPreview) {
+            window.location.href = 'https://panahpsych.ir';
+          }
+        } else {
+          // گرفتن نام روانشناس از اطلاعات ثبت‌شده در سوبابیس
+          const fullName = session.user.user_metadata?.full_name || session.user.email || 'روانشناس';
+          setUserName(fullName);
+          setTherapist(prev => ({ ...prev, name: fullName }));
+        }
+      } catch (err) {
+        console.error('Error getting Supabase user session:', err);
+      }
+    }
+
+    getUserData();
+  }, []);
 
   // Domain Data State
   const [therapist, setTherapist] = useState<TherapistProfile>(initialTherapistProfile);
   const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
   const [clients, setClients] = useState<Client[]>(initialClients);
-  const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [notifications, setNotifications] = useState<SystemNotification[]>(initialNotifications);
+  const [workshops, setWorkshops] = useState<Workshop[]>(initialWorkshops);
 
   // Modals
   const [activeOnlineSession, setActiveOnlineSession] = useState<Appointment | null>(null);
@@ -40,6 +101,37 @@ export default function App() {
   const todayUpcomingCount = appointments.filter(
     a => a.date === '۱۴۰۳/۰۵/۲۰' && (a.status === 'confirmed' || a.status === 'pending')
   ).length;
+
+  // Workshop Handlers
+  const handleAddWorkshop = (newWs: Omit<Workshop, 'id' | 'createdAt' | 'registeredCount' | 'participants'>) => {
+    const workshop: Workshop = {
+      ...newWs,
+      id: `ws-${Date.now()}`,
+      createdAt: '۱۴۰۳/۰۵/۲۵',
+      registeredCount: 0,
+      participants: []
+    };
+    setWorkshops(prev => [workshop, ...prev]);
+  };
+
+  const handleRegisterParticipant = (workshopId: string, pData: Omit<WorkshopParticipant, 'id' | 'registeredAt' | 'status'>) => {
+    const newP: WorkshopParticipant = {
+      ...pData,
+      id: `part-${Date.now()}`,
+      registeredAt: '۱۴۰۳/۰۵/۲۵',
+      status: 'confirmed'
+    };
+    setWorkshops(prev => prev.map(w => {
+      if (w.id === workshopId) {
+        return {
+          ...w,
+          registeredCount: w.registeredCount + 1,
+          participants: [newP, ...w.participants]
+        };
+      }
+      return w;
+    }));
+  };
 
   // Handlers
   const handleStartOnlineSession = (apt: Appointment) => {
@@ -74,18 +166,6 @@ export default function App() {
     );
   };
 
-  const handleTogglePinReview = (reviewId: string) => {
-    setReviews(prev =>
-      prev.map(r => (r.id === reviewId ? { ...r, isPinned: !r.isPinned } : r))
-    );
-  };
-
-  const handleAddReplyToReview = (reviewId: string, replyText: string) => {
-    setReviews(prev =>
-      prev.map(r => (r.id === reviewId ? { ...r, therapistReply: replyText } : r))
-    );
-  };
-
   const handleMarkNotificationRead = (notifId: string) => {
     setNotifications(prev =>
       prev.map(n => (n.id === notifId ? { ...n, isRead: true } : n))
@@ -104,11 +184,32 @@ export default function App() {
     setTherapist(prev => ({ ...prev, ...updated }));
   };
 
+  const handleLogout = async () => {
+    try {
+      const storageKey = 'sb-acacyggmexbcbuggzwba-auth-token';
+      localStorage.removeItem(storageKey);
+    } catch (e) {
+      console.error(e);
+    }
+    window.location.href = 'https://panahpsych.ir';
+  };
+
   return (
-    <div dir="rtl" className="min-h-screen bg-[#141513] text-[#ECECE6] font-['Vazirmatn',sans-serif] flex flex-col relative overflow-x-hidden">
-      {/* Background Ambient Dark Blobs */}
-      <div className="fixed -top-32 -right-32 w-[32rem] h-[32rem] bg-[#8FA89B]/10 rounded-full blur-[120px] pointer-events-none -z-10" />
-      <div className="fixed -bottom-32 -left-32 w-[36rem] h-[36rem] bg-[#738A7E]/8 rounded-full blur-[140px] pointer-events-none -z-10" />
+    <div 
+      dir="rtl" 
+      className={`min-h-screen font-['Vazirmatn',sans-serif] flex flex-col relative overflow-x-hidden transition-colors duration-300 ${
+        theme === 'light' 
+          ? 'bg-[#E2E4DD] text-[#20301E]' 
+          : 'bg-[#47443E] text-[#F8F5EF]'
+      }`}
+    >
+      {/* Background Ambient Blobs */}
+      <div className={`fixed -top-32 -right-32 w-[32rem] h-[32rem] rounded-full blur-[120px] pointer-events-none -z-10 transition-colors ${
+        theme === 'light' ? 'bg-[#7D8B70]/15' : 'bg-[#A3B69A]/10'
+      }`} />
+      <div className={`fixed -bottom-32 -left-32 w-[36rem] h-[36rem] rounded-full blur-[140px] pointer-events-none -z-10 transition-colors ${
+        theme === 'light' ? 'bg-[#B6C1A8]/30' : 'bg-[#A3B69A]/8'
+      }`} />
 
       {/* Unified Minimalist Header */}
       <Header
@@ -121,16 +222,19 @@ export default function App() {
         onOpenNewAppointmentModal={() => setShowNewAppointmentModal(true)}
         onSearchChange={setSearchQuery}
         searchQuery={searchQuery}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onLogout={handleLogout}
       />
 
       {/* Main View Content Container */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-24 pb-8">
         {currentTab === 'dashboard' && (
           <DashboardView
+            userName={userName}
             therapist={therapist}
             appointments={appointments}
             clients={clients}
-            reviews={reviews}
             onNavigateTab={setCurrentTab}
             onStartOnlineSession={handleStartOnlineSession}
             onOpenNotesModal={handleOpenNotesModal}
@@ -157,11 +261,13 @@ export default function App() {
           />
         )}
 
-        {currentTab === 'reviews' && (
-          <ReviewsView
-            reviews={reviews}
-            onTogglePinReview={handleTogglePinReview}
-            onAddReplyToReview={handleAddReplyToReview}
+        {currentTab === 'workshops' && (
+          <WorkshopsView
+            workshops={workshops}
+            therapist={therapist}
+            onAddWorkshop={handleAddWorkshop}
+            onRegisterParticipant={handleRegisterParticipant}
+            searchQuery={searchQuery}
           />
         )}
 

@@ -84,6 +84,40 @@ export function Footer({ showCollabNote = false, isShort = false }: FooterProps)
               </svg>
               دنبال کردن در تردز
             </a>
+            <a
+              href="https://wa.me/message/Y66NTLALSOLTJ1"
+              className="footer-social"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21" />
+              </svg>
+              ارتباط در واتس‌اپ
+            </a>
+            <a
+              href="mailto:info@panahpsych.ir"
+              className="footer-social"
+              dir="ltr"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+              </svg>
+              info@panahpsych.ir
+            </a>
             <div className="footer-social footer-social-disabled">
               <svg
                 viewBox="0 0 24 24"
@@ -96,6 +130,20 @@ export function Footer({ showCollabNote = false, isShort = false }: FooterProps)
                 <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="currentColor" stroke="none"></polygon>
               </svg>
               <span>یوتیوب به زودی ...</span>
+            </div>
+            <div className="footer-social footer-social-disabled">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                <rect x="2" y="9" width="4" height="12" />
+                <circle cx="4" cy="4" r="2" />
+              </svg>
+              <span>لینکدین به زودی ...</span>
             </div>
           </div>
         </div>
