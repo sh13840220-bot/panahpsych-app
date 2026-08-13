@@ -2,17 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = 'https://acacyggmexbcbuggzwba.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjYWN5Z2dtZXhiY2J1Z2d6d2JhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYxMDIxOTcsImV4cCI6MjEwMTY3ODE5N30.OKsIKwfIN7c9KhAfnUKhrntONeOWFNRANJ65HZnSNBc';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjYWN5Z2dtZXhiY2J1Z2d6d2JhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYxMDIxOTcsImV4cCI6MjEwMTY3ODE5N30.OKsIKwfIN7c9KhAfnUKhrntONeOWFNRANJ65HZnSNBc';
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-  },
-  global: {
-    fetch: (input: RequestInfo | URL, init?: RequestInit) => (typeof window !== 'undefined' && window.fetch ? window.fetch(input, init) : fetch(input, init)),
-  },
-});
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 import { NavTab, Appointment, AppointmentStatus, Client, SystemNotification, TherapistProfile, Workshop, WorkshopParticipant } from './types';
 import { 
@@ -39,6 +31,7 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
   const [userName, setUserName] = useState<string>('روانشناس');
+  const [loading, setLoading] = useState<boolean>(true);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     return (localStorage.getItem('panah_theme') as 'dark' | 'light') || 'dark';
   });
@@ -57,32 +50,51 @@ export default function App() {
   };
 
   useEffect(() => {
-    async function getUserData() {
+    async function handleAuth() {
       try {
-        // دریافت اطلاعات جلسه فعال
-        const { data } = await supabase.auth.getSession();
-        const session = data?.session;
-        
+        // ۱. بررسی اگر کاربر با توکن از سایت اصلی آمده است
+        const hash = window.location.hash;
+        if (hash && hash.includes('access_token')) {
+          const params = new URLSearchParams(hash.replace('#', '?'));
+          const accessToken = params.get('access_token');
+          const refreshToken = params.get('refresh_token');
+
+          if (accessToken && refreshToken) {
+            await supabase.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken
+            });
+            // پاک کردن توکن از نوار آدرس مرورگر جهت زیبایی و امنیت
+            window.history.replaceState(null, '', window.location.pathname);
+          }
+        }
+
+        // ۲. دریافت اطلاعات نشست کاربر
+        const { data: { session } } = await supabase.auth.getSession();
+
         if (!session) {
-          // اگر روانشناس لاگین نکرده بود و در محیط تولید اصلی بود، بفرستش به صفحه ورود سایت اصلی
           const isDevPreview = window.location.hostname.includes('run.app') || 
                               window.location.hostname.includes('localhost') || 
                               window.location.hostname.includes('127.0.0.1');
           if (!isDevPreview) {
+            // اگر لاگین نبود، هدایت به سایت اصلی برای ورود
             window.location.href = 'https://panahpsych.ir';
+          } else {
+            setLoading(false);
           }
         } else {
-          // گرفتن نام روانشناس از اطلاعات ثبت‌شده در سوبابیس
-          const fullName = session.user.user_metadata?.full_name || session.user.email || 'روانشناس';
-          setUserName(fullName);
-          setTherapist(prev => ({ ...prev, name: fullName }));
+          const name = session.user.user_metadata?.full_name || session.user.email || 'روانشناس';
+          setUserName(name);
+          setTherapist(prev => ({ ...prev, name }));
+          setLoading(false);
         }
       } catch (err) {
-        console.error('Error getting Supabase user session:', err);
+        console.error('Error handling auth session:', err);
+        setLoading(false);
       }
     }
 
-    getUserData();
+    handleAuth();
   }, []);
 
   // Domain Data State
@@ -193,6 +205,17 @@ export default function App() {
     }
     window.location.href = 'https://panahpsych.ir';
   };
+
+  if (loading) {
+    return (
+      <div dir="rtl" className="min-h-screen bg-[#47443E] text-[#F8F5EF] flex items-center justify-center font-['Vazirmatn',sans-serif] p-8 text-center text-sm">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-3 border-[#A3B69A] border-t-transparent rounded-full animate-spin" />
+          <span>در حال بارگذاری پنل...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div 
