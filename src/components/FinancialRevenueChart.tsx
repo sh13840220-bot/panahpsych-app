@@ -144,18 +144,21 @@ export const FinancialRevenueChart: React.FC<FinancialRevenueChartProps> = ({
   // Find best performing week
   const bestWeek = [...weeksData].sort((a, b) => b.totalRevenue - a.totalRevenue)[0];
 
-  // Colors for Recharts bars
-  const barColors = ['#7D8B70', '#A3B69A', '#8FA89B', '#B6C1A8'];
+  // Colors for Recharts bars (strictly from the respective palettes)
+  const isLight = typeof document !== 'undefined' && document.documentElement.classList.contains('light-theme');
+  const barColors = isLight 
+    ? ['#20301E', '#7D8B70', '#B6C1AB', '#7F634A']
+    : ['#A3B69A', '#B8C7B0', '#D3DDD0', '#B69472'];
 
   // Custom Tooltip for Recharts
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="p-3.5 rounded-2xl bg-[#47443E]/95 border border-white/15 backdrop-blur-xl shadow-xl text-xs space-y-2 text-[#F8F5EF] min-w-48">
-          <div className="flex items-center justify-between border-b border-white/10 pb-2">
+        <div className="p-3.5 rounded-2xl bg-[#514E47] border border-[#716C64] backdrop-blur-xl shadow-xl text-xs space-y-2 text-[#F8F5EF] min-w-48">
+          <div className="flex items-center justify-between border-b border-[#716C64] pb-2">
             <span className="font-bold">{label} ({data.dateRange})</span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#A3B69A]/20 text-[#D3DDD0] font-semibold">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#68635B] text-[#D3DDD0] font-semibold">
               {toPersianNum(data.totalCount)} جلسه
             </span>
           </div>
@@ -174,7 +177,7 @@ export const FinancialRevenueChart: React.FC<FinancialRevenueChartProps> = ({
               </span>
               <span className="font-semibold text-[#F8F5EF]">{formatToman(data.inPersonRevenue)}</span>
             </div>
-            <div className="flex justify-between items-center font-bold text-[#F8F5EF] border-t border-white/10 pt-1.5 mt-1">
+            <div className="flex justify-between items-center font-bold text-[#F8F5EF] border-t border-[#716C64] pt-1.5 mt-1">
               <span>درآمد کل هفته:</span>
               <span className="text-[#A3B69A]">{formatToman(data.totalRevenue)}</span>
             </div>
@@ -350,21 +353,21 @@ export const FinancialRevenueChart: React.FC<FinancialRevenueChartProps> = ({
             </ResponsiveContainer>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-[#D8D2C8] pt-2 border-t border-white/5">
+          <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-[#D8D2C8] pt-2 border-t border-[#716C64]">
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-[#7D8B70]" />
+              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: barColors[0] }} />
               <span>هفته اول (۱ تا ۷)</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-[#A3B69A]" />
+              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: barColors[1] }} />
               <span>هفته دوم (۸ تا ۱۴)</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-[#8FA89B]" />
+              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: barColors[2] }} />
               <span>هفته سوم (۱۵ تا ۲۱)</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-[#B6C1A8]" />
+              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: barColors[3] }} />
               <span>هفته چهارم (۲۲ تا ۳۱)</span>
             </div>
           </div>

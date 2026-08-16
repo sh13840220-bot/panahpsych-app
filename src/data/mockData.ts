@@ -9,7 +9,7 @@ export const initialTherapistProfile: TherapistProfile = {
   licenseNumber: '',
   specialties: [],
   avatar: '',
-  panahStatus: 'فعال',
+  panahStatus: 'فعال - سطح ارشد',
   bio: '',
   consultationFeeOnline: 0,
   consultationFeeInPerson: 0,

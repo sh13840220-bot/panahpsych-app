@@ -208,7 +208,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div dir="rtl" className="min-h-screen bg-[#47443E] text-[#F8F5EF] flex items-center justify-center font-['Vazirmatn',sans-serif] p-8 text-center text-sm">
+      <div dir="rtl" className="min-h-screen bg-[#47443E] text-[#F8F5EF] flex items-center justify-center font-['AbarLow','AbarMid',sans-serif] p-8 text-center text-sm">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-3 border-[#A3B69A] border-t-transparent rounded-full animate-spin" />
           <span>در حال بارگذاری پنل...</span>
@@ -220,7 +220,7 @@ export default function App() {
   return (
     <div 
       dir="rtl" 
-      className={`min-h-screen font-['Vazirmatn',sans-serif] flex flex-col relative overflow-x-hidden transition-colors duration-300 ${
+      className={`min-h-screen font-['AbarLow','AbarMid',sans-serif] flex flex-col relative overflow-x-hidden transition-colors duration-300 ${
         theme === 'light' 
           ? 'bg-[#E2E4DD] text-[#20301E]' 
           : 'bg-[#47443E] text-[#F8F5EF]'

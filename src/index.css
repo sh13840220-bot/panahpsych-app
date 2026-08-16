@@ -1,136 +1,268 @@
 @import "tailwindcss";
 
+/* =========================================================
+   LOCAL FONTS (AbarLow & AbarMid)
+   ========================================================= */
+
+@font-face {
+  font-family: 'AbarLow';
+  src: url('/fonts/AbarLow-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AbarLow';
+  src: url('/fonts/AbarLow-SemiBold.woff') format('woff');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AbarLow';
+  src: url('/fonts/AbarLow-Bold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AbarLow';
+  src: url('/fonts/AbarLow-ExtraBold.woff') format('woff');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AbarLow';
+  src: url('/fonts/AbarLow-Black.woff') format('woff');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AbarMid';
+  src: url('/fonts/AbarMid-Regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AbarMid';
+  src: url('/fonts/AbarMid-SemiBold.woff') format('woff');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AbarMid';
+  src: url('/fonts/AbarMid-Bold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AbarMid';
+  src: url('/fonts/AbarMid-ExtraBold.woff') format('woff');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'AbarMid';
+  src: url('/fonts/AbarMid-Black.woff') format('woff');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer base {
   :root {
-    /* =========================
-       DARK MODE
-       ========================= */
+    /* =========================================================
+       DARK MODE (NIGHT PALETTE)
+       Strictly using the user-provided 14-color palette:
+       #47443E (بک گراند اصلی / قهوه‌ای-خاکستری عمیق)
+       #514E47 (بک گراند ثانویه / خاکستری گرم)
+       #68635B (باکس ها / خاکی گرم)
+       #A3B69A (المان فرعی / سبز)
+       #B8C7B0 (المان فرعی روشن)
+       #D3DDD0 (آیکون و نقاط روشن / سبز استخوانی)
+       #E3E9DF (آیکون و نقاط روشن)
+       #B69472 (دیتیل اصلی / سفالی-خاکی)
+       #C8A98A (دیتیل روشن)
+       #916F55 (دیتیل مهم)
+       #F8F5EF (متن اصلی / استخوانی)
+       #D8D2C8 (زیرمتن / بژ خاکستری)
+       #B7B1A7 (متن کم‌اهمیت / خاکستری گرم)
+       #716C64 (خطوط / بردر / دیتیل)
+       ========================================================= */
     --bg-main: #47443E;
-    --bg-card: #5A564F;
+    --bg-secondary: #514E47;
+    --bg-card: #68635B;
+    --bg-card-2: #514E47;
 
     --color-primary: #A3B69A;
+    --color-primary-light: #B8C7B0;
     --color-primary-dark: #A3B69A;
 
-    --color-accent-dark: #B69472;
+    --color-accent-dark: #916F55;
     --color-accent: #B69472;
+    --color-accent-light: #C8A98A;
 
     --text-primary: #F8F5EF;
     --text-secondary: #D8D2C8;
+    --text-muted: #B7B1A7;
 
-    --border-glass: rgba(211, 221, 208, 0.14);
+    --border-glass: #716C64;
 
-    --header-bg: rgba(71, 68, 62, 0.82);
-    --header-border: rgba(211, 221, 208, 0.12);
+    --header-bg: #47443E;
+    --header-border: #716C64;
 
-    --menu-bg: rgba(71, 68, 62, 0.96);
-    --divider: rgba(182, 148, 114, 0.18);
-    --icon-bg: rgba(211, 221, 208, 0.12);
+    --menu-bg: #514E47;
+    --divider: #716C64;
+    --icon-bg: #514E47;
 
-    --toggle-border: rgba(182, 148, 114, 0.28);
+    --toggle-border: #716C64;
 
     --btn-primary-bg: #A3B69A;
     --btn-primary-text: #47443E;
 
     /* Specialty / Badge */
-    --specialty-tag-bg: rgba(163, 182, 154, 0.18);
+    --specialty-tag-bg: #514E47;
     --specialty-tag-text: #D3DDD0;
     --specialty-tag-border: #A3B69A;
 
-    --badge-medical-council-bg: rgba(163, 182, 154, 0.18);
+    --badge-medical-council-bg: #514E47;
     --badge-medical-council-text: #D3DDD0;
     --badge-medical-council-border: #A3B69A;
 
-    --badge-inperson-bg: rgba(163, 182, 154, 0.18);
+    --badge-inperson-bg: #514E47;
     --badge-inperson-text: #D3DDD0;
     --badge-inperson-border: #A3B69A;
 
-    --badge-online-bg: rgba(211, 221, 208, 0.12);
-    --badge-online-text: #D3DDD0;
-    --badge-online-border: #D3DDD0;
+    --badge-online-bg: #514E47;
+    --badge-online-text: #E3E9DF;
+    --badge-online-border: #B8C7B0;
 
     /* Appointment Status */
-    --status-confirmed-bg: rgba(163, 182, 154, 0.18);
+    --status-confirmed-bg: #514E47;
     --status-confirmed-text: #D3DDD0;
     --status-confirmed-border: #A3B69A;
 
-    --status-pending-bg: rgba(182, 148, 114, 0.18);
-    --status-pending-text: #D8D2C8;
+    --status-pending-bg: #514E47;
+    --status-pending-text: #C8A98A;
     --status-pending-border: #B69472;
 
-    --status-cancelled-bg: rgba(182, 148, 114, 0.14);
-    --status-cancelled-text: #F8F5EF;
-    --status-cancelled-border: #B69472;
+    --status-cancelled-bg: #514E47;
+    --status-cancelled-text: #B7B1A7;
+    --status-cancelled-border: #716C64;
   }
 
   .light-theme {
-    /* =========================
-       LIGHT MODE
-       ========================= */
+    /* =========================================================
+       LIGHT MODE (DAY PALETTE)
+       Strictly using the user-provided 16-color palette:
+       #E2E4DD (بک گراند اصلی / خاکستری خیلی روشن)
+       #D7DCD4 (بک گراند ثانویه)
+       #ECEEE9 (بک گراند روشن / سبز خاکستری ملایم)
+       #F3F4F0 (باکس ها)
+       #DDE1DA (باکس ها ۲)
+       #20301E (سبز اصلی / متون / متن اصلی)
+       #7D8B70 (سبز متوسط)
+       #B6C1AB (سبز روشن)
+       #D3DCD0 (سبز خیلی روشن)
+       #7F634A (قهوه‌ای / سفالی اصلی)
+       #9B8056 (سفالی روشن)
+       #B8A58E (سفالی خیلی روشن)
+       #4E554C (متن معمولی)
+       #737970 (زیرمتن)
+       #C5CBC3 (خطوط / بردرها)
+       ========================================================= */
     --bg-main: #E2E4DD;
-    --bg-card: #B6C1A8;
+    --bg-secondary: #D7DCD4;
+    --bg-light: #ECEEE9;
+    --bg-card: #F3F4F0;
+    --bg-card-2: #DDE1DA;
 
     --color-primary: #7D8B70;
     --color-primary-dark: #20301E;
+    --color-primary-light: #B6C1AB;
+    --color-primary-very-light: #D3DCD0;
 
-    --color-accent-dark: #423828;
-    --color-accent: #423828;
+    --color-accent-dark: #7F634A;
+    --color-accent: #7F634A;
+    --color-accent-light: #9B8056;
+    --color-accent-very-light: #B8A58E;
 
     --text-primary: #20301E;
-    --text-secondary: #423828;
+    --text-secondary: #4E554C;
+    --text-muted: #737970;
 
-    --border-glass: rgba(66, 56, 40, 0.20);
+    --border-glass: #C5CBC3;
 
-    --header-bg: rgba(226, 228, 221, 0.82);
-    --header-border: rgba(66, 56, 40, 0.16);
+    --header-bg: #E2E4DD;
+    --header-border: #C5CBC3;
 
-    --menu-bg: rgba(226, 228, 221, 0.96);
-    --divider: rgba(66, 56, 40, 0.16);
-    --icon-bg: rgba(125, 139, 112, 0.18);
+    --menu-bg: #E2E4DD;
+    --divider: #C5CBC3;
+    --icon-bg: #DDE1DA;
 
-    --toggle-border: rgba(66, 56, 40, 0.25);
+    --toggle-border: #C5CBC3;
 
     --btn-primary-bg: #20301E;
-    --btn-primary-text: #E2E4DD;
+    --btn-primary-text: #F3F4F0;
 
     /* Specialty / Badge */
-    --specialty-tag-bg: rgba(125, 139, 112, 0.18);
+    --specialty-tag-bg: #DDE1DA;
     --specialty-tag-text: #20301E;
-    --specialty-tag-border: #7D8B70;
+    --specialty-tag-border: #C5CBC3;
 
-    --badge-medical-council-bg: rgba(125, 139, 112, 0.18);
+    --badge-medical-council-bg: #DDE1DA;
     --badge-medical-council-text: #20301E;
     --badge-medical-council-border: #7D8B70;
 
-    --badge-inperson-bg: rgba(125, 139, 112, 0.18);
+    --badge-inperson-bg: #DDE1DA;
     --badge-inperson-text: #20301E;
     --badge-inperson-border: #7D8B70;
 
-    --badge-online-bg: rgba(182, 193, 168, 0.35);
+    --badge-online-bg: #D3DCD0;
     --badge-online-text: #20301E;
     --badge-online-border: #7D8B70;
 
     /* Appointment Status */
-    --status-confirmed-bg: rgba(125, 139, 112, 0.18);
+    --status-confirmed-bg: #D3DCD0;
     --status-confirmed-text: #20301E;
     --status-confirmed-border: #7D8B70;
 
-    --status-pending-bg: rgba(66, 56, 40, 0.10);
-    --status-pending-text: #423828;
-    --status-pending-border: #423828;
+    --status-pending-bg: #B8A58E;
+    --status-pending-text: #20301E;
+    --status-pending-border: #7F634A;
 
-    --status-cancelled-bg: rgba(66, 56, 40, 0.08);
-    --status-cancelled-text: #20301E;
-    --status-cancelled-border: #423828;
+    --status-cancelled-bg: #DDE1DA;
+    --status-cancelled-text: #4E554C;
+    --status-cancelled-border: #C5CBC3;
   }
 
   body {
-    font-family: "Vazirmatn", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "AbarLow", "AbarMid", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: var(--bg-main);
     color: var(--text-primary);
     overflow-x: hidden;
     transition:
       background-color 0.3s ease,
       color 0.3s ease;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
   }
 }
 
@@ -161,23 +293,13 @@
 }
 
 .glass-panel-hover:hover {
-  background: rgba(90, 86, 79, 0.82);
-
-  box-shadow:
-    0 16px 44px -8px rgba(0, 0, 0, 0.22),
-    0 4px 12px -2px rgba(0, 0, 0, 0.12);
-
-  border-color: rgba(211, 221, 208, 0.22);
+  background: #514E47;
+  border-color: #A3B69A;
 }
 
 .light-theme .glass-panel-hover:hover {
-  background: rgba(182, 193, 168, 0.78);
-
-  box-shadow:
-    0 16px 44px -8px rgba(32, 48, 30, 0.10),
-    0 4px 12px -2px rgba(32, 48, 30, 0.05);
-
-  border-color: rgba(66, 56, 40, 0.22);
+  background: #DDE1DA !important;
+  border-color: #7D8B70 !important;
 }
 
 /* =========================
@@ -185,17 +307,15 @@
    ========================= */
 
 .glass-pill {
-  background: rgba(211, 221, 208, 0.08);
-
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-
-  border: 1px solid rgba(211, 221, 208, 0.12);
+  background: #514E47;
+  border: 1px solid #716C64;
+  color: #F8F5EF;
 }
 
 .light-theme .glass-pill {
-  background: rgba(125, 139, 112, 0.10);
-  border: 1px solid rgba(66, 56, 40, 0.12);
+  background: #DDE1DA !important;
+  border: 1px solid #C5CBC3 !important;
+  color: #20301E !important;
 }
 
 /* =========================
@@ -203,33 +323,26 @@
    ========================= */
 
 .glass-input {
-  background: rgba(71, 68, 62, 0.78);
-
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-
-  border: 1px solid rgba(211, 221, 208, 0.12);
-
-  color: var(--text-primary);
+  background: #514E47;
+  border: 1px solid #716C64;
+  color: #F8F5EF;
 }
 
 .glass-input:focus {
-  background: rgba(90, 86, 79, 0.92);
+  background: #68635B;
   border-color: #A3B69A;
   outline: none;
 }
 
 .light-theme .glass-input {
-  background: rgba(226, 228, 221, 0.86);
-
-  border: 1px solid rgba(66, 56, 40, 0.15);
-
-  color: #20301E;
+  background: #F3F4F0 !important;
+  border: 1px solid #C5CBC3 !important;
+  color: #20301E !important;
 }
 
 .light-theme .glass-input:focus {
-  background: #E2E4DD;
-  border-color: #7D8B70;
+  background: #ECEEE9 !important;
+  border-color: #7D8B70 !important;
   outline: none;
 }
 
@@ -238,28 +351,18 @@
    ========================= */
 
 .glass-modal {
-  background: rgba(71, 68, 62, 0.96);
-
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
-
-  border: 1px solid rgba(211, 221, 208, 0.14);
-
+  background: #47443E;
+  border: 1px solid #716C64;
   box-shadow:
     0 24px 68px -12px rgba(0, 0, 0, 0.35);
-
-  color: #20301E;
+  color: #F8F5EF;
 }
 
 .light-theme .glass-modal {
-  background: rgba(226, 228, 221, 0.97);
-
-  border: 1px solid rgba(66, 56, 40, 0.14);
-
-  box-shadow:
-    0 24px 68px -12px rgba(32, 48, 30, 0.12);
-
-  color: #20301E;
+  background: #F3F4F0 !important;
+  border: 1px solid #C5CBC3 !important;
+  box-shadow: 0 20px 50px -10px rgba(32, 48, 30, 0.10);
+  color: #20301E !important;
 }
 
 /* =========================
@@ -276,20 +379,20 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(211, 221, 208, 0.18);
+  background: #716C64;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(182, 148, 114, 0.40);
+  background: #B69472;
 }
 
 .light-theme ::-webkit-scrollbar-thumb {
-  background: rgba(66, 56, 40, 0.20);
+  background: #C5CBC3;
 }
 
 .light-theme ::-webkit-scrollbar-thumb:hover {
-  background: rgba(66, 56, 40, 0.34);
+  background: #7D8B70;
 }
 
 /* =========================
@@ -298,23 +401,17 @@
 
 .collab-note {
   text-align: center;
-
   padding: 12px 16px;
-
-  background: rgba(182, 148, 114, 0.10);
-
-  border-top: 1px solid rgba(182, 148, 114, 0.14);
-  border-bottom: 1px solid rgba(182, 148, 114, 0.14);
+  background: #514E47;
+  border-top: 1px solid #716C64;
+  border-bottom: 1px solid #716C64;
 }
 
 .collab-note a {
   color: #B69472;
-
   font-size: 13px;
   font-weight: 600;
-
   text-decoration: none;
-
   transition: opacity 0.2s;
 }
 
@@ -325,13 +422,9 @@
 
 footer {
   width: 100%;
-
   background: #47443E;
-
-  border-top: 1px solid rgba(211, 221, 208, 0.10);
-
+  border-top: 1px solid #716C64;
   padding: 32px 24px 24px;
-
   margin-top: auto;
 }
 
@@ -342,13 +435,10 @@ footer.footer-short {
 .footer-inner {
   max-width: 1280px;
   margin: 0 auto;
-
   display: flex;
   flex-wrap: wrap;
-
   justify-content: space-between;
   align-items: flex-start;
-
   gap: 24px;
 }
 
@@ -359,7 +449,6 @@ footer.footer-short {
 .footer-social-group {
   display: flex;
   flex-wrap: wrap;
-
   gap: 12px;
   align-items: center;
 }
@@ -367,40 +456,28 @@ footer.footer-short {
 .footer-social {
   display: inline-flex;
   align-items: center;
-
   gap: 8px;
-
   padding: 8px 16px;
-
   border-radius: 999px;
-
-  background: rgba(211, 221, 208, 0.07);
-
-  border: 1px solid rgba(211, 221, 208, 0.10);
-
+  background: #514E47;
+  border: 1px solid #716C64;
   color: #D8D2C8;
-
   font-size: 12px;
   font-weight: 600;
-
   text-decoration: none;
-
   transition: all 0.2s ease;
 }
 
 .footer-social svg {
   width: 16px;
   height: 16px;
-
   stroke: currentColor;
 }
 
 .footer-social:hover:not(.footer-social-disabled) {
-  background: rgba(163, 182, 154, 0.16);
-
+  background: #68635B;
   color: #D3DDD0;
-
-  border-color: rgba(163, 182, 154, 0.34);
+  border-color: #A3B69A;
 }
 
 .footer-social-disabled {
@@ -413,48 +490,53 @@ footer.footer-short {
    ========================= */
 
 .light-theme footer {
-  background: #E2E4DD;
-  border-top-color: rgba(66, 56, 40, 0.10);
+  background: #E2E4DD !important;
+  border-top-color: #C5CBC3 !important;
 }
 
 .light-theme .footer-text {
-  color: #20301E;
+  color: #20301E !important;
 }
 
 .light-theme .footer-social {
-  background: rgba(125, 139, 112, 0.08);
-
-  border-color: rgba(66, 56, 40, 0.10);
-
-  color: #423828;
+  background: #DDE1DA !important;
+  border-color: #C5CBC3 !important;
+  color: #4E554C !important;
 }
 
 .light-theme .footer-social:hover:not(.footer-social-disabled) {
-  background: rgba(125, 139, 112, 0.18);
-
-  color: #20301E;
-
-  border-color: rgba(66, 56, 40, 0.22);
+  background: #D3DCD0 !important;
+  color: #20301E !important;
+  border-color: #7D8B70 !important;
 }
 
 .light-theme .collab-note {
-  background: rgba(182, 193, 168, 0.24);
-
-  border-color: rgba(66, 56, 40, 0.10);
+  background: #ECEEE9 !important;
+  border-color: #C5CBC3 !important;
 }
 
 .light-theme .collab-note a {
-  color: #423828;
+  color: #7F634A !important;
 }
 
 /* =========================================================
    EXPLICIT LIGHT THEME OVERRIDES FOR HARDCODED TAILWIND COLORS
-   User Provided Palette for Day Mode ONLY:
-   - Logo, main elements, headings: #20301E
-   - Elements, mid-levels: #7D8B70
-   - Backgrounds, cards, breathing space: #B6C1A8
-   - Main background, paper: #E2E4DD
-   - Details, lines, textures: #423828
+   Strictly using the user-provided 16 colors:
+   - #E2E4DD (بک گراند اصلی / خاکستری خیلی روشن)
+   - #D7DCD4 (بک گراند ثانویه)
+   - #ECEEE9 (بک گراند روشن / سبز خاکستری ملایم)
+   - #F3F4F0 (باکس ها)
+   - #DDE1DA (باکس ها ۲)
+   - #20301E (سبز اصلی / متون / متن اصلی)
+   - #7D8B70 (سبز متوسط)
+   - #B6C1AB (سبز روشن)
+   - #D3DCD0 (سبز خیلی روشن)
+   - #7F634A (قهوه‌ای / سفالی اصلی)
+   - #9B8056 (سفالی روشن)
+   - #B8A58E (سفالی خیلی روشن)
+   - #4E554C (متن معمولی)
+   - #737970 (زیرمتن)
+   - #C5CBC3 (خطوط / بردرها)
    ========================================================= */
 
 .light-theme [class*="bg-[#47443E]"],
@@ -464,7 +546,7 @@ footer.footer-short {
 
 .light-theme [class*="bg-[#5A564F]"],
 .light-theme [class*="bg-[#5a564f]"] {
-  background-color: #B6C1A8 !important;
+  background-color: #F3F4F0 !important;
 }
 
 .light-theme [class*="bg-[#A3B69A]"],
@@ -474,22 +556,22 @@ footer.footer-short {
 
 .light-theme [class*="bg-[#D3DDD0]"],
 .light-theme [class*="bg-[#d3ddd0]"] {
-  background-color: #20301E !important;
+  background-color: #D3DCD0 !important;
 }
 
 .light-theme [class*="bg-[#B69472]"],
 .light-theme [class*="bg-[#b69472]"] {
-  background-color: #423828 !important;
+  background-color: #7F634A !important;
 }
 
 .light-theme [class*="bg-[#F8F5EF]"],
 .light-theme [class*="bg-[#f8f5ef]"] {
-  background-color: #E2E4DD !important;
+  background-color: #F3F4F0 !important;
 }
 
 .light-theme [class*="bg-[#D8D2C8]"],
 .light-theme [class*="bg-[#d8d2c8]"] {
-  background-color: #B6C1A8 !important;
+  background-color: #DDE1DA !important;
 }
 
 /* Text Colors */
@@ -500,7 +582,7 @@ footer.footer-short {
 
 .light-theme [class*="text-[#D8D2C8]"],
 .light-theme [class*="text-[#d8d2c8]"] {
-  color: #423828 !important;
+  color: #4E554C !important;
 }
 
 .light-theme [class*="text-[#D3DDD0]"],
@@ -515,12 +597,12 @@ footer.footer-short {
 
 .light-theme [class*="text-[#B69472]"],
 .light-theme [class*="text-[#b69472]"] {
-  color: #423828 !important;
+  color: #7F634A !important;
 }
 
 .light-theme [class*="text-[#47443E]"],
 .light-theme [class*="text-[#47443e]"] {
-  color: #E2E4DD !important;
+  color: #F3F4F0 !important;
 }
 
 .light-theme [class*="text-[#5A564F]"],
@@ -536,7 +618,7 @@ footer.footer-short {
 
 .light-theme [class*="border-[#B69472]"],
 .light-theme [class*="border-[#b69472]"] {
-  border-color: #423828 !important;
+  border-color: #7F634A !important;
 }
 
 .light-theme [class*="border-[#D3DDD0]"],
@@ -546,29 +628,79 @@ footer.footer-short {
 
 .light-theme [class*="border-[#D8D2C8]"],
 .light-theme [class*="border-[#d8d2c8]"] {
-  border-color: #423828 !important;
+  border-color: #C5CBC3 !important;
 }
 
 .light-theme [class*="border-[#F8F5EF]"],
 .light-theme [class*="border-[#f8f5ef]"] {
-  border-color: #20301E !important;
+  border-color: #C5CBC3 !important;
 }
 
 .light-theme [class*="border-white/10"],
 .light-theme [class*="border-white/20"],
 .light-theme [class*="border-white/5"],
 .light-theme [class*="border-white/15"],
+.light-theme [class*="border-white/25"],
 .light-theme [class*="border-white/30"],
 .light-theme [class*="border-white/40"] {
-  border-color: rgba(66, 56, 40, 0.20) !important;
+  border-color: #C5CBC3 !important;
 }
 
 .light-theme [class*="bg-white/5"],
-.light-theme [class*="bg-white/10"] {
-  background-color: rgba(125, 139, 112, 0.15) !important;
+.light-theme [class*="bg-white/10"],
+.light-theme [class*="bg-white/15"],
+.light-theme [class*="bg-white/20"] {
+  background-color: #DDE1DA !important;
 }
 
 .light-theme input::placeholder,
 .light-theme textarea::placeholder {
-  color: rgba(66, 56, 40, 0.60) !important;
+  color: #737970 !important;
 }
+
+/* =========================================================
+   EXPLICIT DARK THEME OVERRIDES (NIGHT PALETTE)
+   Strictly using the user-provided 14 colors:
+   - #47443E (بک گراند اصلی / قهوه‌ای-خاکستری عمیق)
+   - #514E47 (بک گراند ثانویه / خاکستری گرم)
+   - #68635B (باکس ها / خاکی گرم)
+   - #A3B69A (المان فرعی / سبز)
+   - #B8C7B0 (المان فرعی روشن)
+   - #D3DDD0 (آیکون و نقاط روشن / سبز استخوانی)
+   - #E3E9DF (آیکون و نقاط روشن)
+   - #B69472 (دیتیل اصلی / سفالی-خاکی)
+   - #C8A98A (دیتیل روشن)
+   - #916F55 (دیتیل مهم)
+   - #F8F5EF (متن اصلی / استخوانی)
+   - #D8D2C8 (زیرمتن / بژ خاکستری)
+   - #B7B1A7 (متن کم‌اهمیت / خاکستری گرم)
+   - #716C64 (خطوط / بردر / دیتیل)
+   ========================================================= */
+
+:root:not(.light-theme) [class*="bg-[#5A564F]"],
+:root:not(.light-theme) [class*="bg-[#5a564f]"] {
+  background-color: #68635B !important;
+}
+
+:root:not(.light-theme) [class*="border-white/5"],
+:root:not(.light-theme) [class*="border-white/10"],
+:root:not(.light-theme) [class*="border-white/15"],
+:root:not(.light-theme) [class*="border-white/20"],
+:root:not(.light-theme) [class*="border-white/25"],
+:root:not(.light-theme) [class*="border-white/30"],
+:root:not(.light-theme) [class*="border-white/40"] {
+  border-color: #716C64 !important;
+}
+
+:root:not(.light-theme) [class*="bg-white/5"],
+:root:not(.light-theme) [class*="bg-white/10"],
+:root:not(.light-theme) [class*="bg-white/15"],
+:root:not(.light-theme) [class*="bg-white/20"] {
+  background-color: #514E47 !important;
+}
+
+:root:not(.light-theme) input::placeholder,
+:root:not(.light-theme) textarea::placeholder {
+  color: #B7B1A7 !important;
+}
+
