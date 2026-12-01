@@ -82,25 +82,25 @@ export const Header: React.FC<HeaderProps> = ({
             <img 
               src={isLight ? "/assets/images/panah_logo_light.webp" : "/assets/images/panah_logo_dark.webp"} 
               alt="پناه" 
-              className="h-[60px] w-auto object-contain transition-transform group-hover:scale-105" 
+              className="h-12 w-auto object-contain transition-transform group-hover:scale-[1.03]" 
             />
           </div>
         </div>
 
         {/* Center Navigation Tabs (Desktop & Tablet) */}
-        <nav className={`hidden md:flex items-center gap-1.5 p-1.5 rounded-full border backdrop-blur-md transition-colors ${
+        <nav aria-label="ناوبری اصلی" className={`hidden md:flex items-center gap-1 p-1 rounded-2xl border backdrop-blur-md transition-colors ${
           isLight 
             ? 'bg-[#DDE1DA] border-[#C5CBC3]' 
             : 'bg-[#514E47] border-[#716C64]'
         }`}>
-          {navItems.map((item) => {
+          {navItems.filter(item => item.id !== 'profile').map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
             return (
               <button
                 key={item.id}
                 onClick={() => onSelectTab(item.id)}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer ${
+                className={`min-h-10 flex items-center gap-2 px-3.5 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3B69A] ${
                   isActive
                     ? isLight
                       ? 'bg-[#20301E] text-[#F3F4F0] shadow-md font-bold'
@@ -129,7 +129,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Left Section: Search + Actions + Theme Toggle + Notifications + Profile */}
         <div className="flex items-center gap-2.5">
           {/* Search Input */}
-          <div className="hidden lg:flex items-center relative">
+          <div className="hidden 2xl:flex items-center relative">
             <Search className={`w-3.5 h-3.5 absolute right-3 pointer-events-none ${
               isLight ? 'text-[#737970]' : 'text-[#B7B1A7]'
             }`} />
@@ -138,7 +138,7 @@ export const Header: React.FC<HeaderProps> = ({
               placeholder="جستجوی مراجع یا نوبت..."
               value={searchQuery}
               onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
-              className={`w-44 focus:w-56 pr-8 pl-3 py-1.5 text-xs rounded-full border focus:outline-none transition-all ${
+              className={`w-40 focus:w-52 h-10 pr-8 pl-3 text-sm rounded-xl border focus:outline-none focus:ring-2 focus:ring-[#A3B69A]/30 transition-all ${
                 isLight
                   ? 'bg-[#F3F4F0] border-[#C5CBC3] focus:border-[#7D8B70] text-[#20301E] placeholder:text-[#737970]'
                   : 'bg-[#514E47] border-[#716C64] focus:border-[#A3B69A] text-[#F8F5EF] placeholder:text-[#B7B1A7]'
@@ -149,7 +149,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Quick Add Appointment Button */}
           <button
             onClick={onOpenNewAppointmentModal}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer shadow-md ${
+            className={`min-h-10 flex items-center gap-1.5 px-4 rounded-xl text-sm font-bold transition-all cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3B69A] ${
               isLight
                 ? 'bg-[#20301E] hover:bg-[#7D8B70] text-[#F3F4F0]'
                 : 'bg-[#A3B69A] hover:opacity-90 text-[#47443E]'
@@ -162,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Theme Toggle Button (Day / Night Switch) */}
           <button
             onClick={onToggleTheme}
-            className={`relative p-2 rounded-full border transition-all cursor-pointer flex items-center justify-center group ${
+            className={`hidden xl:flex relative p-2.5 rounded-xl border transition-all cursor-pointer items-center justify-center group ${
               isLight
                 ? 'bg-[#DDE1DA] border-[#C5CBC3] text-[#20301E] hover:bg-[#D3DCD0]'
                 : 'bg-[#514E47] border-[#716C64] text-[#D3DDD0] hover:bg-[#68635B]'
@@ -181,7 +181,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="relative">
             <button
               onClick={() => setShowNotifs(!showNotifs)}
-              className={`relative p-2 rounded-full border transition-colors cursor-pointer ${
+              className={`relative p-2.5 rounded-xl border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3B69A] ${
                 isLight
                   ? 'bg-[#DDE1DA] border-[#C5CBC3] text-[#20301E] hover:bg-[#D3DCD0]'
                   : 'bg-[#514E47] border-[#716C64] text-[#D3DDD0] hover:bg-[#68635B]'
@@ -267,7 +267,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Profile Quick Avatar */}
           <button
             onClick={() => onSelectTab('profile')}
-            className={`w-9 h-9 rounded-full overflow-hidden border transition-all cursor-pointer flex items-center justify-center ${
+            className={`w-10 h-10 rounded-xl overflow-hidden border transition-all cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3B69A] ${
               currentTab === 'profile' 
                 ? isLight ? 'border-[#20301E] ring-2 ring-[#7D8B70]/30' : 'border-[#A3B69A] ring-2 ring-[#A3B69A]/30'
                 : isLight ? 'border-[#C5CBC3] hover:border-[#7D8B70]' : 'border-[#716C64] hover:border-[#A3B69A]'
@@ -291,7 +291,7 @@ export const Header: React.FC<HeaderProps> = ({
           {onLogout && (
             <button
               onClick={onLogout}
-              className={`hidden md:flex p-2 rounded-full border transition-all cursor-pointer items-center justify-center text-rose-500 hover:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/20 hover:border-rose-500/40`}
+              className={`hidden xl:flex p-2.5 rounded-xl border transition-all cursor-pointer items-center justify-center text-rose-500 hover:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/20 hover:border-rose-500/40`}
               title="خروج از حساب کاربری"
               aria-label="خروج از حساب کاربری"
             >
@@ -302,7 +302,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Mobile Menu Toggle Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className={`md:hidden p-2 rounded-xl border ${
+            className={`md:hidden p-2.5 rounded-xl border ${
               isLight ? 'bg-[#DDE1DA] border-[#C5CBC3] text-[#20301E]' : 'bg-[#514E47] border-[#716C64] text-[#F8F5EF]'
             }`}
           >
