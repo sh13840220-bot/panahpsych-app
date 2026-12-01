@@ -50,20 +50,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-12">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12">
       {/* 1. Calm Greeting & Sanctuary Banner */}
-      <section className="glass-panel rounded-[32px] p-6 md:p-8 relative overflow-hidden">
+      <section className="glass-panel rounded-3xl p-5 md:p-6 relative overflow-hidden">
         <div className="absolute top-0 left-0 w-64 h-64 bg-[#A3B69A]/10 rounded-full blur-3xl -translate-x-20 -translate-y-20 pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#D3DDD0]">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-sm font-semibold text-[#D3DDD0]">
               <Sparkles className="w-3.5 h-3.5 text-[#A3B69A]" />
               <span>اتاق کار امن روانشناس</span>
             </div>
-            <h2 className="text-2xl md:text-3xl font-bold text-[#F8F5EF] tracking-tight">
+            <h1 className="text-2xl md:text-[28px] font-bold text-[#F8F5EF] tracking-tight">
               روز به‌خیر، {userName}
-            </h2>
-            <p className="text-sm text-[#D8D2C8] leading-relaxed">
+            </h1>
+            <p className="text-sm text-[#D8D2C8] leading-7">
               امروز <strong className="text-[#F8F5EF] font-bold">{todayAppointments.length} جلسه درمانی</strong> در برنامه کاری شما ثبت شده است. فضای آنلاین پناه آماده میزبانی امن از مراجعین شماست.
             </p>
           </div>
@@ -71,7 +71,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-center gap-3">
             <button
               onClick={() => onNavigateTab('appointments')}
-              className="px-6 py-2.5 rounded-full bg-[#A3B69A] hover:opacity-90 text-[#47443E] text-xs font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer"
+              className="min-h-11 px-5 rounded-xl bg-[#A3B69A] hover:bg-[#B8C7B0] text-[#47443E] text-sm font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3B69A]"
             >
               <span>تقویم کامل نوبت‌ها</span>
               <ChevronLeft className="w-4 h-4 text-[#47443E]" />
@@ -80,50 +80,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </section>
 
-      {/* 2. Key Metrics - Quiet Japandi Stats Bar */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-panel p-5 rounded-[28px] flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#A3B69A]/15 border border-[#A3B69A]/20 flex items-center justify-center text-[#D3DDD0]">
-            <Calendar className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-2xl font-bold text-[#F8F5EF]">{todayAppointments.length}</p>
-            <p className="text-xs text-[#D8D2C8] mt-0.5">نوبت‌های امروز</p>
-          </div>
-        </div>
-
-        <div className="glass-panel p-5 rounded-[28px] flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#A3B69A]/15 border border-[#A3B69A]/20 flex items-center justify-center text-[#D3DDD0]">
-            <Users className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-2xl font-bold text-[#F8F5EF]">{clients.length}</p>
-            <p className="text-xs text-[#D8D2C8] mt-0.5">مراجعین فعال</p>
-          </div>
-        </div>
-
-        <div className="glass-panel p-5 rounded-[28px] flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#A3B69A]/15 border border-[#A3B69A]/20 flex items-center justify-center text-[#D3DDD0]">
-            <Video className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-2xl font-bold text-[#F8F5EF]">
-              {appointments.filter(a => a.type === 'online').length}
-            </p>
-            <p className="text-xs text-[#D8D2C8] mt-0.5">جلسات آنلاین این هفته</p>
-          </div>
-        </div>
-      </section>
-
       {/* 3. Next Consultation Highlight Section */}
       {nextAppointment && (
-        <section className="glass-panel rounded-[32px] p-6 md:p-8 border border-[#A3B69A]/30 relative overflow-hidden shadow-lg">
+        <section className="glass-panel rounded-3xl p-5 md:p-6 border border-[#A3B69A]/40 relative overflow-hidden shadow-lg">
           <div className="flex items-center justify-between pb-4 mb-5 border-b border-white/10">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-[#A3B69A] animate-pulse" />
-              <h3 className="text-base font-bold text-[#F8F5EF]">جلسه درمانی بعدی شما</h3>
+              <h3 className="text-lg font-bold text-[#F8F5EF]">جلسه بعدی</h3>
             </div>
-            <span className="text-xs px-3 py-1 rounded-full bg-[#B69472]/20 text-[#D3DDD0] font-medium border border-[#B69472]/30">
+            <span className="text-sm px-3 py-1 rounded-full bg-[#B69472]/20 text-[#D3DDD0] font-medium border border-[#B69472]/30">
               {nextAppointment.type === 'online' ? 'جلسه تصویری آنلاین' : 'مطب - مشاوره حضوری'}
             </span>
           </div>
@@ -145,12 +110,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <h4 className="text-lg font-bold text-[#F8F5EF]">{nextAppointment.clientName}</h4>
-                  <span className="text-xs text-[#D8D2C8] font-medium">
+                  <span className="text-sm text-[#D8D2C8] font-medium">
                     (جلسه {nextAppointment.sessionNumber || 1})
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 text-xs text-[#D8D2C8]">
+                <div className="flex flex-wrap items-center gap-3 text-sm text-[#D8D2C8]">
                   <div className="flex items-center gap-1 font-semibold text-[#F8F5EF]">
                     <Clock className="w-3.5 h-3.5 text-[#D3DDD0]" />
                     <span>ساعت {nextAppointment.time}</span>
@@ -163,7 +128,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
 
                 {nextAppointment.clientNotes && (
-                  <p className="text-xs text-[#D8D2C8] pt-1 leading-relaxed bg-white/5 px-3 py-1.5 rounded-xl border border-white/10">
+                  <p className="text-sm text-[#D8D2C8] pt-1 leading-relaxed bg-white/5 px-3 py-1.5 rounded-xl border border-white/10">
                     <span className="font-semibold text-[#F8F5EF]">یادداشت مراجع:</span> {nextAppointment.clientNotes}
                   </p>
                 )}
@@ -174,7 +139,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex flex-wrap items-center gap-3 self-stretch lg:self-auto justify-end">
               <button
                 onClick={() => onOpenNotesModal(nextAppointment)}
-                className="px-4 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-[#F8F5EF] border border-white/10 text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer"
+                className="min-h-11 px-4 rounded-xl bg-white/5 hover:bg-white/10 text-[#F8F5EF] border border-white/10 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer"
               >
                 <FileText className="w-4 h-4 text-[#D3DDD0]" />
                 <span>پرونده و یادداشت بالینی</span>
@@ -183,13 +148,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {nextAppointment.type === 'online' ? (
                 <button
                   onClick={() => onStartOnlineSession(nextAppointment)}
-                  className="px-6 py-2.5 rounded-full bg-[#A3B69A] hover:opacity-90 text-[#47443E] text-xs font-bold shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer"
+                  className="min-h-11 px-5 rounded-xl bg-[#A3B69A] hover:bg-[#B8C7B0] text-[#47443E] text-sm font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer"
                 >
                   <Video className="w-4 h-4" />
                   <span>ورود به اتاق جلسه آنلاین</span>
                 </button>
               ) : (
-                <div className="px-4 py-2.5 rounded-2xl bg-[#B69472]/20 text-[#D3DDD0] text-xs font-semibold flex items-center gap-2 border border-[#B69472]/30">
+                <div className="px-4 py-2.5 rounded-2xl bg-[#B69472]/20 text-[#D3DDD0] text-sm font-semibold flex items-center gap-2 border border-[#B69472]/30">
                   <MapPin className="w-4 h-4 text-[#B69472]" />
                   <span>آماده‌سازی مطب حضوری</span>
                 </div>
@@ -199,13 +164,44 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </section>
       )}
 
-      {/* 4. Financial Revenue Chart Section */}
-      <section>
-        <FinancialRevenueChart appointments={appointments} therapist={therapist} />
+
+      {/* 2. Key Metrics - Quiet Japandi Stats Bar */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="glass-panel p-4 rounded-2xl flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-[#A3B69A]/15 border border-[#A3B69A]/20 flex items-center justify-center text-[#D3DDD0]">
+            <Calendar className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-xl font-bold text-[#F8F5EF]">{todayAppointments.length}</p>
+            <p className="text-sm text-[#D8D2C8] mt-0.5">نوبت‌های امروز</p>
+          </div>
+        </div>
+
+        <div className="glass-panel p-4 rounded-2xl flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-[#A3B69A]/15 border border-[#A3B69A]/20 flex items-center justify-center text-[#D3DDD0]">
+            <Users className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-xl font-bold text-[#F8F5EF]">{clients.length}</p>
+            <p className="text-sm text-[#D8D2C8] mt-0.5">مراجعین فعال</p>
+          </div>
+        </div>
+
+        <div className="glass-panel p-4 rounded-2xl flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-[#A3B69A]/15 border border-[#A3B69A]/20 flex items-center justify-center text-[#D3DDD0]">
+            <Video className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-xl font-bold text-[#F8F5EF]">
+              {appointments.filter(a => a.type === 'online').length}
+            </p>
+            <p className="text-sm text-[#D8D2C8] mt-0.5">جلسات آنلاین این هفته</p>
+          </div>
+        </div>
       </section>
 
       {/* 5. Main Two Column Grid: Today's Appointments & Scratchpad */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column (2 cols): Today's Appointments List */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between px-1">
@@ -221,26 +217,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <div className="space-y-3">
             {todayAppointments.length === 0 ? (
-              <div className="glass-panel rounded-[28px] p-8 text-center space-y-3">
+              <div className="glass-panel rounded-2xl p-8 text-center space-y-3">
                 <HeartHandshake className="w-10 h-10 text-[#A3B69A] mx-auto opacity-60" />
                 <p className="text-sm font-semibold text-[#F8F5EF]">امروز هیچ نوبتی ثبت نشده است</p>
-                <p className="text-xs text-[#D8D2C8]">می‌توانید ساعات کاری خود را از بخش تنظیمات ویرایش کنید.</p>
+                <p className="text-sm text-[#D8D2C8]">می‌توانید ساعات کاری خود را از بخش تنظیمات ویرایش کنید.</p>
               </div>
             ) : (
               todayAppointments.map((apt) => (
                 <div
                   key={apt.id}
-                  className="glass-panel glass-panel-hover rounded-[28px] p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                  className="glass-panel glass-panel-hover rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3.5">
                     {apt.clientAvatar ? (
                       <img
                         src={apt.clientAvatar}
                         alt={apt.clientName}
-                        className="w-12 h-12 rounded-2xl object-cover border border-white/10 shadow-2xs flex-shrink-0"
+                        className="w-11 h-11 rounded-xl object-cover border border-white/10 shadow-2xs flex-shrink-0"
                       />
                     ) : (
-                      <div className="w-12 h-12 rounded-2xl bg-[#A3B69A]/20 border border-[#A3B69A]/30 flex items-center justify-center text-[#D3DDD0] flex-shrink-0">
+                      <div className="w-11 h-11 rounded-xl bg-[#A3B69A]/20 border border-[#A3B69A]/30 flex items-center justify-center text-[#D3DDD0] flex-shrink-0">
                         <User className="w-6 h-6" />
                       </div>
                     )}
@@ -256,7 +252,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-3 text-xs text-[#D8D2C8] mt-1">
+                      <div className="flex items-center gap-3 text-sm text-[#D8D2C8] mt-1">
                         <div className="flex items-center gap-1 font-medium text-[#D8D2C8]">
                           <Clock className="w-3.5 h-3.5 text-[#D3DDD0]" />
                           <span>ساعت {apt.time}</span>
@@ -270,7 +266,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   {/* Status & Quick Action Buttons */}
                   <div className="flex items-center gap-2 self-end sm:self-center">
                     {/* Status badge */}
-                    <span className={`text-xs px-3 py-1 rounded-full font-medium ${
+                    <span className={`text-sm px-3 py-1 rounded-full font-medium ${
                       apt.status === 'confirmed'
                         ? 'bg-[#A3B69A]/20 text-[#D3DDD0] border border-[#A3B69A]/30'
                         : apt.status === 'completed'
@@ -313,7 +309,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Right Column (1 col): Scratchpad & Recent Feedback */}
         <div className="space-y-6">
           {/* Clinical Scratchpad */}
-          <div className="glass-panel rounded-[28px] p-5 space-y-3">
+          <div className="glass-panel rounded-2xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-[#F8F5EF] flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[#D3DDD0]" />
@@ -337,13 +333,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             <button
               onClick={handleSaveScratchpad}
-              className="w-full py-2.5 rounded-full bg-[#A3B69A] hover:opacity-90 text-[#47443E] text-xs font-bold transition-all cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-[#A3B69A] hover:opacity-90 text-[#47443E] text-sm font-bold transition-all cursor-pointer"
             >
               ذخیره یادداشت
             </button>
           </div>
         </div>
       </div>
+
+      <section aria-label="گزارش مالی">
+        <FinancialRevenueChart appointments={appointments} therapist={therapist} />
+      </section>
     </div>
   );
 };
