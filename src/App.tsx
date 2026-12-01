@@ -83,7 +83,20 @@ export default function App() {
             setLoading(false);
           }
         } else {
-          const name = session.user.user_metadata?.full_name || session.user.email || 'روانشناس';
+          const { data: psychologist, error: authorizationError } = await supabase
+            .from('psychologists')
+            .select('id, full_name, status')
+            .eq('id', session.user.id)
+            .eq('status', 'active')
+            .maybeSingle();
+
+          if (authorizationError || !psychologist) {
+            await supabase.auth.signOut();
+            window.location.href = 'https://panahpsych.ir/auth-soon?mode=colleague';
+            return;
+          }
+
+          const name = psychologist.full_name || session.user.email || 'روانشناس';
           setUserName(name);
           setTherapist(prev => ({ ...prev, name }));
           setLoading(false);
