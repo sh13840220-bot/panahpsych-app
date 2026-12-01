@@ -32,6 +32,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [userName, setUserName] = useState<string>('روانشناس');
   const [loading, setLoading] = useState<boolean>(true);
+  const [accessDenied, setAccessDenied] = useState<boolean>(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     return (localStorage.getItem('panah_theme') as 'dark' | 'light') || 'dark';
   });
@@ -50,64 +51,82 @@ export default function App() {
   };
 
   useEffect(() => {
+    let redirectTimer: number | undefined;
+
+    async function denyAccess() {
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        // The redirect still proceeds if clearing a stale session fails.
+      }
+
+      setAccessDenied(true);
+      setLoading(false);
+      redirectTimer = window.setTimeout(() => {
+        window.location.replace('https://panahpsych.ir');
+      }, 2800);
+    }
+
     async function handleAuth() {
       try {
-        // ۱. بررسی اگر کاربر با توکن از سایت اصلی آمده است
         const hash = window.location.hash;
-        if (hash && hash.includes('access_token')) {
-          const params = new URLSearchParams(hash.replace('#', '?'));
-          const accessToken = params.get('access_token');
-          const refreshToken = params.get('refresh_token');
+        const params = new URLSearchParams(hash.replace('#', '?'));
+        const accessToken = params.get('access_token');
+        const refreshToken = params.get('refresh_token');
+        const handoffType = params.get('type');
 
-          if (accessToken && refreshToken) {
-            await supabase.auth.setSession({
-              access_token: accessToken,
-              refresh_token: refreshToken
-            });
-            // پاک کردن توکن از نوار آدرس مرورگر جهت زیبایی و امنیت
-            window.history.replaceState(null, '', window.location.pathname);
-          }
+        // Direct visits are never enough: access must begin at the colleague login.
+        if (!accessToken || !refreshToken || handoffType !== 'colleague') {
+          await denyAccess();
+          return;
         }
 
-        // ۲. دریافت اطلاعات نشست کاربر
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken
+        });
+
+        window.history.replaceState(null, '', window.location.pathname);
+
+        if (sessionError) {
+          await denyAccess();
+          return;
+        }
+
         const { data: { session } } = await supabase.auth.getSession();
 
         if (!session) {
-          const isDevPreview = window.location.hostname.includes('run.app') || 
-                              window.location.hostname.includes('localhost') || 
-                              window.location.hostname.includes('127.0.0.1');
-          if (!isDevPreview) {
-            // اگر لاگین نبود، هدایت به سایت اصلی برای ورود
-            window.location.href = 'https://panahpsych.ir';
-          } else {
-            setLoading(false);
-          }
-        } else {
-          const { data: psychologist, error: authorizationError } = await supabase
-            .from('psychologists')
-            .select('id, full_name, status')
-            .eq('id', session.user.id)
-            .eq('status', 'active')
-            .maybeSingle();
-
-          if (authorizationError || !psychologist) {
-            await supabase.auth.signOut();
-            window.location.href = 'https://panahpsych.ir/auth-soon?mode=colleague';
-            return;
-          }
-
-          const name = psychologist.full_name || session.user.email || 'روانشناس';
-          setUserName(name);
-          setTherapist(prev => ({ ...prev, name }));
-          setLoading(false);
+          await denyAccess();
+          return;
         }
+
+        const { data: psychologist, error: authorizationError } = await supabase
+          .from('psychologists')
+          .select('id, full_name, status')
+          .eq('id', session.user.id)
+          .eq('status', 'active')
+          .maybeSingle();
+
+        if (authorizationError || !psychologist) {
+          await denyAccess();
+          return;
+        }
+
+        const name = psychologist.full_name || session.user.email || 'روانشناس';
+        setUserName(name);
+        setTherapist(prev => ({ ...prev, name }));
+        setLoading(false);
       } catch (err) {
         console.error('Error handling auth session:', err);
-        setLoading(false);
+        await denyAccess();
       }
     }
 
     handleAuth();
+
+    return () => {
+      if (redirectTimer) window.clearTimeout(redirectTimer);
+    };
   }, []);
 
   // Domain Data State
@@ -218,6 +237,23 @@ export default function App() {
     }
     window.location.href = 'https://panahpsych.ir';
   };
+
+  if (accessDenied) {
+    return (
+      <div
+        dir="rtl"
+        role="alert"
+        className="min-h-screen bg-[#47443E] text-[#F8F5EF] flex items-center justify-center font-['AbarLow','AbarMid',sans-serif] p-8 text-center"
+      >
+        <div className="w-full max-w-md rounded-3xl border border-[#A3B69A]/30 bg-[#F8F5EF]/10 p-8 shadow-2xl backdrop-blur-xl">
+          <h1 className="mb-3 text-2xl font-bold">ورود شما به این بخش مجاز نیست!</h1>
+          <p className="text-sm leading-7 text-[#F8F5EF]/80">
+            به صفحه اصلی هدایت می‌شوید...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
