@@ -1,4 +1,4 @@
-export type SessionType = 'online' | 'in_person';
+export type SessionType = 'online' | 'in_person' | 'phone';
 
 export type AppointmentStatus = 'confirmed' | 'pending' | 'completed' | 'canceled';
 
@@ -70,6 +70,7 @@ export interface Appointment {
   status: AppointmentStatus;
   clientNotes?: string;
   clinicalNotes?: string;
+  officeName?: string;
   durationMinutes: number;
   roomUrl?: string;
   sessionNumber?: number;

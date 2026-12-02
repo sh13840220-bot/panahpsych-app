@@ -144,7 +144,7 @@ export default function App() {
     let active = true;
     async function refresh() {
       const { data, error } = await supabase.from('appointment_slots')
-        .select('id,client_id,client_name,starts_at,kind,status,clinical_notes')
+        .select('id,client_id,client_name,starts_at,kind,status,clinical_notes,duration_minutes,visit_offices(name)')
         .not('client_id', 'is', null).order('starts_at');
       if (!active) return;
       if (error) { setScheduleMessage('دریافت نوبت‌ها ممکن نشد.'); return; }
@@ -152,7 +152,7 @@ export default function App() {
         id: row.id, clientId: row.client_id, clientName: row.client_name,
         clientAvatar: '', clientPhone: '', date: new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(row.starts_at)),
         time: new Date(row.starts_at).toLocaleTimeString('fa-IR', { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit' }),
-        type: row.kind, status: row.status, clinicalNotes: row.clinical_notes, durationMinutes: 60
+        type: row.kind, status: row.status, clinicalNotes: row.clinical_notes, durationMinutes: row.duration_minutes, officeName: (row.visit_offices as unknown as { name: string } | null)?.name
       })));
     }
     void refresh();

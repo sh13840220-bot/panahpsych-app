@@ -160,6 +160,16 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
             >
               حضوری
             </button>
+            <button
+              onClick={() => setFilterType('phone')}
+              className={`px-3 py-1 rounded-full border transition-all cursor-pointer ${
+                filterType === 'phone'
+                  ? 'bg-[#A3B69A]/20 text-[#D3DDD0] border-[#A3B69A] font-bold'
+                  : 'bg-white/5 text-[#D8D2C8] border-white/10'
+              }`}
+            >
+              تلفنی
+            </button>
           </div>
         </div>
       </div>
@@ -202,7 +212,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                         ? 'bg-[#A3B69A]/20 text-[#D3DDD0] border border-[#A3B69A]/30'
                         : 'bg-[#B69472]/20 text-[#D8D2C8] border border-[#B69472]/30'
                     }`}>
-                      {apt.type === 'online' ? 'مشاوره تصویری آنلاین' : 'حضوری مطب'}
+                      {apt.type === 'online' ? 'مشاوره تصویری آنلاین' : apt.type === 'phone' ? 'تلفنی' : apt.officeName || 'حضوری'}
                     </span>
                   </div>
 
@@ -313,7 +323,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
                         apt.type === 'online' ? 'bg-[#A3B69A]/20 text-[#D3DDD0]' : 'bg-[#B69472]/20 text-[#D8D2C8]'
                       }`}>
-                        {apt.type === 'online' ? 'آنلاین' : 'حضوری'}
+                        {apt.type === 'online' ? 'آنلاین' : apt.type === 'phone' ? 'تلفنی' : apt.officeName || 'حضوری'}
                       </span>
                     </div>
 

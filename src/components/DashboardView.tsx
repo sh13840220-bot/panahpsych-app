@@ -89,7 +89,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <h3 className="text-lg font-bold text-[#F8F5EF]">جلسه بعدی</h3>
             </div>
             <span className="text-sm px-3 py-1 rounded-full bg-[#B69472]/20 text-[#D3DDD0] font-medium border border-[#B69472]/30">
-              {nextAppointment.type === 'online' ? 'جلسه تصویری آنلاین' : 'مطب - مشاوره حضوری'}
+              {nextAppointment.type === 'online' ? 'جلسه تصویری آنلاین' : nextAppointment.type === 'phone' ? 'تلفنی' : nextAppointment.officeName || 'حضوری'}
             </span>
           </div>
 
@@ -156,7 +156,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               ) : (
                 <div className="px-4 py-2.5 rounded-2xl bg-[#B69472]/20 text-[#D3DDD0] text-sm font-semibold flex items-center gap-2 border border-[#B69472]/30">
                   <MapPin className="w-4 h-4 text-[#B69472]" />
-                  <span>آماده‌سازی مطب حضوری</span>
+                  <span>{nextAppointment.type === 'phone' ? 'جلسه تلفنی' : nextAppointment.officeName || 'آماده‌سازی مطب حضوری'}</span>
                 </div>
               )}
             </div>
@@ -248,7 +248,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             ? 'bg-[#A3B69A]/20 text-[#D3DDD0] border border-[#A3B69A]/30' 
                             : 'bg-[#B69472]/20 text-[#D8D2C8] border border-[#B69472]/30'
                         }`}>
-                          {apt.type === 'online' ? 'آنلاین' : 'حضوری'}
+                          {apt.type === 'online' ? 'آنلاین' : apt.type === 'phone' ? 'تلفنی' : apt.officeName || 'حضوری'}
                         </span>
                       </div>
 
