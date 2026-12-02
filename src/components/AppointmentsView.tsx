@@ -96,7 +96,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
               className="px-5 py-2.5 rounded-full bg-[#A3B69A] hover:opacity-90 text-[#47443E] text-xs font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>افزودن نوبت دستی</span>
+              <span>اعلام زمان آزاد</span>
             </button>
           </div>
         </div>
@@ -170,7 +170,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
           <CalendarIcon className="w-12 h-12 text-[#A3B69A] mx-auto opacity-60" />
           <h3 className="text-base font-bold text-[#F8F5EF]">نوبتی یافت نشد</h3>
           <p className="text-xs text-[#D8D2C8] leading-relaxed">
-            هیچ نوبتی با فیلترهای انتخاب شده مطابقت ندارد. می‌توانید فیلتر را تغییر داده یا نوبت جدیدی تعریف کنید.
+            هیچ نوبتی با فیلترهای انتخاب شده مطابقت ندارد. می‌توانید فیلتر را تغییر داده.
           </p>
         </div>
       ) : viewMode === 'list' ? (
