@@ -4,7 +4,9 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = 'https://acacyggmexbcbuggzwba.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFjYWN5Z2dtZXhiY2J1Z2d6d2JhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYxMDIxOTcsImV4cCI6MjEwMTY3ODE5N30.OKsIKwfIN7c9KhAfnUKhrntONeOWFNRANJ65HZnSNBc';
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { detectSessionInUrl: false }
+});
 
 import { NavTab, Appointment, AppointmentStatus, Client, SystemNotification, TherapistProfile, Workshop, WorkshopParticipant } from './types';
 import { 
@@ -75,22 +77,23 @@ export default function App() {
         const refreshToken = params.get('refresh_token');
         const handoffType = params.get('type');
 
-        // Direct visits are never enough: access must begin at the colleague login.
-        if (!accessToken || !refreshToken || handoffType !== 'colleague') {
-          await denyAccess();
-          return;
-        }
+        if (hash) {
+          if (!accessToken || !refreshToken || handoffType !== 'colleague') {
+            await denyAccess();
+            return;
+          }
 
-        const { error: sessionError } = await supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken
-        });
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken
+          });
 
-        window.history.replaceState(null, '', window.location.pathname);
+          window.history.replaceState(null, '', window.location.pathname);
 
-        if (sessionError) {
-          await denyAccess();
-          return;
+          if (sessionError) {
+            await denyAccess();
+            return;
+          }
         }
 
         const { data: { session } } = await supabase.auth.getSession();
