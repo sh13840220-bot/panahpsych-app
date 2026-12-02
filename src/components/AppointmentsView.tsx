@@ -17,7 +17,7 @@ interface AppointmentsViewProps {
   onStartOnlineSession: (apt: Appointment) => void;
   onOpenNotesModal: (apt: Appointment) => void;
   onUpdateStatus: (aptId: string, newStatus: AppointmentStatus) => void;
-  onOpenNewAppointmentModal: () => void;
+  onOpenAvailability: () => void;
   searchQuery?: string;
 }
 
@@ -26,7 +26,7 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
   onStartOnlineSession,
   onOpenNotesModal,
   onUpdateStatus,
-  onOpenNewAppointmentModal,
+  onOpenAvailability,
   searchQuery = ''
 }) => {
   const [filterType, setFilterType] = useState<'all' | SessionType>('all');
@@ -92,11 +92,11 @@ export const AppointmentsView: React.FC<AppointmentsViewProps> = ({
             </div>
 
             <button
-              onClick={onOpenNewAppointmentModal}
+              aria-label="اعلام زمان ویزیت" onClick={onOpenAvailability}
               className="px-5 py-2.5 rounded-full bg-[#A3B69A] hover:opacity-90 text-[#47443E] text-xs font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>اعلام زمان آزاد</span>
+              <span>اعلام زمان ویزیت</span>
             </button>
           </div>
         </div>
