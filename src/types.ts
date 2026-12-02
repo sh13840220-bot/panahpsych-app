@@ -4,7 +4,7 @@ export type AppointmentStatus = 'confirmed' | 'pending' | 'completed' | 'cancele
 
 export type ClientStatus = 'active' | 'completed' | 'paused';
 
-export type NavTab = 'dashboard' | 'appointments' | 'clients' | 'workshops' | 'profile' | 'settings';
+export type NavTab = 'dashboard' | 'appointments' | 'clients' | 'workshops' | 'profile' | 'settings' | 'availability';
 
 export interface WorkshopParticipant {
   id: string;
