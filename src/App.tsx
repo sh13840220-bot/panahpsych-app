@@ -11,7 +11,6 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 import { NavTab, Appointment, AppointmentStatus, Client, SystemNotification, TherapistProfile, Workshop, WorkshopParticipant } from './types';
 import { 
   initialTherapistProfile, 
-  initialAppointments, 
   initialClients, 
   initialNotifications,
   initialWorkshops
@@ -25,7 +24,6 @@ import { ProfileView } from './components/ProfileView';
 import { SettingsView } from './components/SettingsView';
 import { OnlineSessionModal } from './components/OnlineSessionModal';
 import { AppointmentNotesModal } from './components/AppointmentNotesModal';
-import { NewAppointmentModal } from './components/NewAppointmentModal';
 import { Footer } from './components/Footer';
 
 export default function App() {
@@ -134,10 +132,32 @@ export default function App() {
 
   // Domain Data State
   const [therapist, setTherapist] = useState<TherapistProfile>(initialTherapistProfile);
-  const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [clients, setClients] = useState<Client[]>(initialClients);
   const [notifications, setNotifications] = useState<SystemNotification[]>(initialNotifications);
   const [workshops, setWorkshops] = useState<Workshop[]>(initialWorkshops);
+
+  const [scheduleMessage, setScheduleMessage] = useState('');
+  useEffect(() => {
+    if (loading || accessDenied) return;
+    let active = true;
+    async function refresh() {
+      const { data, error } = await supabase.from('appointment_slots')
+        .select('id,client_id,client_name,starts_at,kind,status,clinical_notes')
+        .not('client_id', 'is', null).order('starts_at');
+      if (!active) return;
+      if (error) { setScheduleMessage('دریافت نوبت‌ها ممکن نشد.'); return; }
+      setAppointments(data.map(row => ({
+        id: row.id, clientId: row.client_id, clientName: row.client_name,
+        clientAvatar: '', clientPhone: '', date: new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(row.starts_at)),
+        time: new Date(row.starts_at).toLocaleTimeString('fa-IR', { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit' }),
+        type: row.kind, status: row.status, clinicalNotes: row.clinical_notes, durationMinutes: 60
+      })));
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 15000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [loading, accessDenied]);
 
   // Modals
   const [activeOnlineSession, setActiveOnlineSession] = useState<Appointment | null>(null);
@@ -146,7 +166,7 @@ export default function App() {
 
   // Upcoming count for badge
   const todayUpcomingCount = appointments.filter(
-    a => a.date === '۱۴۰۳/۰۵/۲۰' && (a.status === 'confirmed' || a.status === 'pending')
+    a => a.date === new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) && (a.status === 'confirmed' || a.status === 'pending')
   ).length;
 
   // Workshop Handlers
@@ -185,7 +205,9 @@ export default function App() {
     setActiveOnlineSession(apt);
   };
 
-  const handleCompleteSession = (aptId: string, notes: string) => {
+  const handleCompleteSession = async (aptId: string, notes: string) => {
+    const { error, data } = await supabase.from('appointment_slots').update({ status: 'completed', clinical_notes: notes }).eq('id', aptId).select('id').single();
+    if (error || !data) { setScheduleMessage('ذخیره تغییرات ممکن نشد.'); return; }
     setAppointments(prev =>
       prev.map(a => (a.id === aptId ? { ...a, status: 'completed', clinicalNotes: notes } : a))
     );
@@ -195,13 +217,17 @@ export default function App() {
     setActiveNotesAppointment(apt);
   };
 
-  const handleSaveAppointmentNotes = (aptId: string, notes: string) => {
+  const handleSaveAppointmentNotes = async (aptId: string, notes: string) => {
+    const { error, data } = await supabase.from('appointment_slots').update({ clinical_notes: notes }).eq('id', aptId).select('id').single();
+    if (error || !data) { setScheduleMessage('ذخیره تغییرات ممکن نشد.'); return; }
     setAppointments(prev =>
       prev.map(a => (a.id === aptId ? { ...a, clinicalNotes: notes } : a))
     );
   };
 
-  const handleUpdateAppointmentStatus = (aptId: string, newStatus: AppointmentStatus) => {
+  const handleUpdateAppointmentStatus = async (aptId: string, newStatus: AppointmentStatus) => {
+    const { error, data } = await supabase.from('appointment_slots').update({ status: newStatus }).eq('id', aptId).select('id').single();
+    if (error || !data) { setScheduleMessage('ذخیره تغییرات ممکن نشد.'); return; }
     setAppointments(prev =>
       prev.map(a => (a.id === aptId ? { ...a, status: newStatus } : a))
     );
@@ -219,13 +245,15 @@ export default function App() {
     );
   };
 
-  const handleAddAppointment = (newAptData: Omit<Appointment, 'id'>) => {
-    const newApt: Appointment = {
-      ...newAptData,
-      id: `apt-${Date.now()}`
-    };
-    setAppointments(prev => [newApt, ...prev]);
-  };
+  async function publishTime(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    const starts = new Date(String(values.get('day')) + 'T' + String(values.get('hour')) + ':00:00+03:30');
+    if (!(starts.getTime() > Date.now())) { setScheduleMessage('یک زمان آینده انتخاب کنید.'); return; }
+    const { error } = await supabase.from('appointment_slots').insert({ starts_at: starts.toISOString(), kind: values.get('kind') });
+    setScheduleMessage(error ? 'ثبت زمان ممکن نشد. ممکن است این ساعت قبلاً ثبت شده باشد.' : 'زمان آزاد برای مراجعان منتشر شد.');
+    if (!error) setShowNewAppointmentModal(false);
+  }
 
   const handleUpdateProfile = (updated: Partial<TherapistProfile>) => {
     setTherapist(prev => ({ ...prev, ...updated }));
@@ -304,6 +332,14 @@ export default function App() {
 
       {/* Main View Content Container */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-24 pb-8">
+        <p role="status">{scheduleMessage}</p>
+        {showNewAppointmentModal && <form className="p-4 space-x-3" onSubmit={publishTime}>
+          <label>روز جلسه <input required name="day" type="date" /></label>
+          <label>ساعت شروع به وقت تهران <select name="hour">{Array.from({ length: 24 }, (_, i) => <option key={i} value={String(i).padStart(2, '0')}>{i}:۰۰</option>)}</select></label>
+          <label>نوع جلسه <select name="kind"><option value="online">آنلاین</option><option value="in_person">حضوری</option></select></label>
+          <button>انتشار زمان یک‌ساعته</button>
+          <button type="button" onClick={() => setShowNewAppointmentModal(false)}>بستن</button>
+        </form>}
         {currentTab === 'dashboard' && (
           <DashboardView
             userName={userName}
@@ -377,13 +413,7 @@ export default function App() {
         />
       )}
 
-      {showNewAppointmentModal && (
-        <NewAppointmentModal
-          clients={clients}
-          onClose={() => setShowNewAppointmentModal(false)}
-          onAddAppointment={handleAddAppointment}
-        />
-      )}
+
     </div>
   );
 }
