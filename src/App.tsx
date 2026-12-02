@@ -15,6 +15,7 @@ import {
   initialNotifications,
   initialWorkshops
 } from './data/mockData';
+import { AvailabilityView } from './components/AvailabilityView';
 import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
 import { AppointmentsView } from './components/AppointmentsView';
@@ -162,7 +163,6 @@ export default function App() {
   // Modals
   const [activeOnlineSession, setActiveOnlineSession] = useState<Appointment | null>(null);
   const [activeNotesAppointment, setActiveNotesAppointment] = useState<Appointment | null>(null);
-  const [showNewAppointmentModal, setShowNewAppointmentModal] = useState(false);
 
   // Upcoming count for badge
   const todayUpcomingCount = appointments.filter(
@@ -245,16 +245,6 @@ export default function App() {
     );
   };
 
-  async function publishTime(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const starts = new Date(String(values.get('day')) + 'T' + String(values.get('hour')) + ':00:00+03:30');
-    if (!(starts.getTime() > Date.now())) { setScheduleMessage('یک زمان آینده انتخاب کنید.'); return; }
-    const { error } = await supabase.from('appointment_slots').insert({ starts_at: starts.toISOString(), kind: values.get('kind') });
-    setScheduleMessage(error ? 'ثبت زمان ممکن نشد. ممکن است این ساعت قبلاً ثبت شده باشد.' : 'زمان آزاد برای مراجعان منتشر شد.');
-    if (!error) setShowNewAppointmentModal(false);
-  }
-
   const handleUpdateProfile = (updated: Partial<TherapistProfile>) => {
     setTherapist(prev => ({ ...prev, ...updated }));
   };
@@ -322,7 +312,7 @@ export default function App() {
         upcomingCount={todayUpcomingCount}
         notifications={notifications}
         onMarkNotificationRead={handleMarkNotificationRead}
-        onOpenNewAppointmentModal={() => setShowNewAppointmentModal(true)}
+        onOpenAvailability={() => setCurrentTab('availability')}
         onSearchChange={setSearchQuery}
         searchQuery={searchQuery}
         theme={theme}
@@ -333,13 +323,7 @@ export default function App() {
       {/* Main View Content Container */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-24 pb-8">
         <p role="status">{scheduleMessage}</p>
-        {showNewAppointmentModal && <form className="p-4 space-x-3" onSubmit={publishTime}>
-          <label>روز جلسه <input required name="day" type="date" /></label>
-          <label>ساعت شروع به وقت تهران <select name="hour">{Array.from({ length: 24 }, (_, i) => <option key={i} value={String(i).padStart(2, '0')}>{i}:۰۰</option>)}</select></label>
-          <label>نوع جلسه <select name="kind"><option value="online">آنلاین</option><option value="in_person">حضوری</option></select></label>
-          <button>انتشار زمان یک‌ساعته</button>
-          <button type="button" onClick={() => setShowNewAppointmentModal(false)}>بستن</button>
-        </form>}
+        {currentTab === 'availability' && <AvailabilityView client={supabase} />}
         {currentTab === 'dashboard' && (
           <DashboardView
             userName={userName}
@@ -359,7 +343,7 @@ export default function App() {
             onStartOnlineSession={handleStartOnlineSession}
             onOpenNotesModal={handleOpenNotesModal}
             onUpdateStatus={handleUpdateAppointmentStatus}
-            onOpenNewAppointmentModal={() => setShowNewAppointmentModal(true)}
+            onOpenAvailability={() => setCurrentTab('availability')}
             searchQuery={searchQuery}
           />
         )}

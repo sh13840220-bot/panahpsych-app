@@ -28,7 +28,7 @@ interface HeaderProps {
   upcomingCount: number;
   notifications: SystemNotification[];
   onMarkNotificationRead: (id: string) => void;
-  onOpenNewAppointmentModal: () => void;
+  onOpenAvailability: () => void;
   onSearchChange?: (query: string) => void;
   searchQuery?: string;
   theme?: 'dark' | 'light';
@@ -43,7 +43,7 @@ export const Header: React.FC<HeaderProps> = ({
   upcomingCount,
   notifications,
   onMarkNotificationRead,
-  onOpenNewAppointmentModal,
+  onOpenAvailability,
   onSearchChange,
   searchQuery = '',
   theme = 'dark',
@@ -148,7 +148,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Quick Add Appointment Button */}
           <button
-            onClick={onOpenNewAppointmentModal}
+            aria-label="اعلام زمان ویزیت" onClick={onOpenAvailability}
             className={`min-h-10 flex items-center gap-1.5 px-4 rounded-xl text-sm font-bold transition-all cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A3B69A] ${
               isLight
                 ? 'bg-[#20301E] hover:bg-[#7D8B70] text-[#F3F4F0]'
@@ -156,7 +156,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">اعلام زمان آزاد</span>
+            <span className="hidden sm:inline">اعلام زمان ویزیت</span>
           </button>
 
           {/* Theme Toggle Button (Day / Night Switch) */}
