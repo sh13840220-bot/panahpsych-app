@@ -156,7 +156,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">نوبت جدید</span>
+            <span className="hidden sm:inline">اعلام زمان آزاد</span>
           </button>
 
           {/* Theme Toggle Button (Day / Night Switch) */}

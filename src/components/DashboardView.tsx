@@ -41,7 +41,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [scratchpadSaved, setScratchpadSaved] = useState(false);
 
   // Today's appointments (for demo date 1403/05/20)
-  const todayAppointments = appointments.filter(a => a.date === '۱۴۰۳/۰۵/۲۰');
+  const todayAppointments = appointments.filter(a => a.date === new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
   const nextAppointment = todayAppointments.find(a => a.status === 'confirmed' || a.status === 'pending') || appointments[0];
 
   const handleSaveScratchpad = () => {
