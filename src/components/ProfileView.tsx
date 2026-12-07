@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import React, { useState, useRef } from 'react';
 import { 
   UserCircle, 
@@ -19,12 +20,20 @@ import {
 } from 'lucide-react';
 import { TherapistProfile } from '../types';
 
+const rateFields = Object.entries({online:'آنلاین', phone:'تلفنی', in_person:'حضوری'})
+  .flatMap(([kind,label]) => [45,60].map(duration_minutes => ({
+    kind, label, duration_minutes, key: kind + '_' + duration_minutes
+  })));
+type Rates = Record<string,string>;
+
 interface ProfileViewProps {
+  client: SupabaseClient;
   therapist: TherapistProfile;
   onUpdateProfile: (updated: Partial<TherapistProfile>) => void;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
+  client,
   therapist,
   onUpdateProfile
 }) => {
@@ -41,13 +50,55 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [phoneText, setPhoneText] = useState(therapist.phone || '');
   const [emailText, setEmailText] = useState(therapist.email || '');
   const [bioText, setBioText] = useState(therapist.bio || '');
-  const [onlineFee, setOnlineFee] = useState(therapist.consultationFeeOnline || 0);
-  const [inPersonFee, setInPersonFee] = useState(therapist.consultationFeeInPerson || 0);
+  const [savedRates, setSavedRates] = useState<Rates | null>(null);
+  const [rates, setRates] = useState<Rates>({});
+  const [saving, setSaving] = useState(false);
+  const [rateError, setRateError] = useState('');
+  const [retry, setRetry] = useState(0);
+  React.useEffect(() => {
+    let active = true;
+    setRateError('');
+    client.rpc('my_visit_rates').then(({data,error}) => {
+      if (!active) return;
+      if (error || !data) setRateError('دریافت تعرفه‌ها انجام نشد.');
+      else {
+        setSavedRates(data);
+        setRates(data);
+      }
+    });
+    return () => { active = false; };
+  }, [client, retry]);
   const [locationText, setLocationText] = useState(therapist.location || '');
   const [specialtiesText, setSpecialtiesText] = useState(therapist.specialties ? therapist.specialties.join('، ') : '');
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (saving) return;
+    const changes = rateFields.filter(({key}) => savedRates && (rates[key] || '') !== (savedRates[key] || ''))
+      .map(({kind,duration_minutes,key}) => ({
+        kind, duration_minutes, remove: !rates[key], fee_toman: rates[key] ? Number(rates[key]) : null
+      }));
+    if (changes.length) {
+      if (changes.some(({fee_toman:f}) => f !== null && (!Number.isInteger(f) || f < 1 || f > 2147483647))) {
+        setRateError('مبلغ باید عدد صحیح و مثبت تا سقف ۲٬۱۴۷٬۴۸۳٬۶۴۷ تومان باشد.');
+        return;
+      }
+      if (changes.some(c => c.remove) && !window.confirm('تعرفه‌های پاک‌شده حذف می‌شوند و رزرو آن جلسات متوقف می‌شود. ادامه می‌دهید؟')) return;
+      setSaving(true);
+      setRateError('');
+      try {
+        const {data,error} = await client.rpc('my_visit_rates',{changes});
+        if (error || !data) throw error;
+        setRates(data);
+        setSavedRates(data);
+      } catch {
+        setRateError('تعرفه ذخیره نشد. دوباره تلاش کنید.');
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
+    if (savedRates) setRateError('');
     const finalPhone = phoneText.trim() === '' ? 'وارد نشده' : phoneText.trim();
     const finalEmail = emailText.trim() === '' ? 'وارد نشده' : emailText.trim();
     const finalSpecialties = specialtiesText
@@ -65,8 +116,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       phone: finalPhone,
       email: finalEmail,
       bio: bioText,
-      consultationFeeOnline: Number(onlineFee),
-      consultationFeeInPerson: Number(inPersonFee),
       location: locationText,
       specialties: finalSpecialties,
     });
@@ -351,38 +400,26 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="glass-panel rounded-[28px] p-6 space-y-4">
             <h3 className="text-sm font-bold text-[#F8F5EF] flex items-center gap-2">
               <Coins className="w-4 h-4 text-[#D3DDD0]" />
-              <span>تعرفه جلسات درمانی (ریال)</span>
+              <span>تعرفه جلسات درمانی (تومان)</span>
             </h3>
-
-            <div className="space-y-3 text-xs">
-              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                <span className="text-[#D8D2C8] font-medium block">مشاوره آنلاین تصویری (۵۰ دقیقه):</span>
-                {isEditing ? (
-                  <input
-                    type="number"
-                    value={onlineFee}
-                    onChange={(e) => setOnlineFee(Number(e.target.value))}
-                    className="w-full p-2 rounded-xl bg-[#5A564F] border border-[#A3B69A]/40 font-bold text-[#F8F5EF]"
-                  />
-                ) : (
-                  <p className="font-bold text-[#F8F5EF] text-sm">{onlineFee ? `${onlineFee.toLocaleString('fa-IR')} ریال` : 'تعیین نشده'}</p>
-                )}
-              </div>
-
-              <div className="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-                <span className="text-[#D8D2C8] font-medium block">مشاوره حضوری مطب (۵۰ دقیقه):</span>
-                {isEditing ? (
-                  <input
-                    type="number"
-                    value={inPersonFee}
-                    onChange={(e) => setInPersonFee(Number(e.target.value))}
-                    className="w-full p-2 rounded-xl bg-[#5A564F] border border-[#A3B69A]/40 font-bold text-[#F8F5EF]"
-                  />
-                ) : (
-                  <p className="font-bold text-[#F8F5EF] text-sm">{inPersonFee ? `${inPersonFee.toLocaleString('fa-IR')} ریال` : 'تعیین نشده'}</p>
-                )}
-              </div>
-            </div>
+            {rateError && <p role="alert" className="text-sm text-rose-200">{rateError}
+              {!savedRates && <button type="button" className="mr-2 underline" onClick={()=>setRetry(n=>n+1)}>تلاش دوباره</button>}
+            </p>}
+            {!savedRates && !rateError && <p>در حال دریافت تعرفه‌ها…</p>}
+            {savedRates && rateFields.map(({key,label,duration_minutes}) => (
+              <label key={key} className="block rounded-2xl bg-white/5 p-3 text-xs text-[#F8F5EF] space-y-2">
+                <span className="block">{label} · {duration_minutes.toLocaleString('fa-IR')} دقیقه</span>
+                {isEditing ? <input inputMode="numeric" disabled={saving} placeholder="تعیین نشده"
+                  className="w-full rounded-xl bg-[#5A564F] p-2 font-bold"
+                  value={rates[key] || ''}
+                  onChange={e=>{
+                    const value = e.target.value.replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16))
+                      .replace(/[,٬ ]/g,'');
+                    if (/^[0-9]*$/.test(value)) setRates(prev=>({...prev,[key]:value}));
+                  }}/> : <strong className="block">{rates[key] ? Number(rates[key]).toLocaleString('fa-IR') + ' تومان' : 'تعیین نشده'}</strong>}
+              </label>
+            ))}
+            {saving && <p role="status">در حال ذخیره تعرفه‌ها…</p>}
           </div>
 
           {/* Location & Contact Card */}

@@ -368,6 +368,7 @@ export default function App() {
 
         {currentTab === 'profile' && (
           <ProfileView
+            client={supabase}
             therapist={therapist}
             onUpdateProfile={handleUpdateProfile}
           />
