@@ -28,6 +28,9 @@ import { AppointmentNotesModal } from './components/AppointmentNotesModal';
 import { Footer } from './components/Footer';
 
 export default function App() {
+  const [pendingUser, setPendingUser] = useState<string | null>(null);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
   // Navigation & UI state
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [searchQuery, setSearchQuery] = useState('');
@@ -104,7 +107,7 @@ export default function App() {
 
         const { data: psychologist, error: authorizationError } = await supabase
           .from('psychologists')
-          .select('id, full_name, status')
+          .select('id, full_name, status, must_change_password')
           .eq('id', session.user.id)
           .eq('status', 'active')
           .maybeSingle();
@@ -114,6 +117,7 @@ export default function App() {
           return;
         }
 
+        setPendingUser(psychologist.must_change_password ? psychologist.id : null);
         const name = psychologist.full_name || session.user.email || 'روانشناس';
         setUserName(name);
         setTherapist(prev => ({ ...prev, name }));
@@ -140,7 +144,7 @@ export default function App() {
 
   const [scheduleMessage, setScheduleMessage] = useState('');
   useEffect(() => {
-    if (loading || accessDenied) return;
+    if (loading || accessDenied || pendingUser) return;
     let active = true;
     async function refresh() {
       const { data, error } = await supabase.from('appointment_slots')
@@ -158,7 +162,7 @@ export default function App() {
     void refresh();
     const timer = window.setInterval(refresh, 15000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [loading, accessDenied]);
+  }, [loading, accessDenied, pendingUser]);
 
   // Modals
   const [activeOnlineSession, setActiveOnlineSession] = useState<Appointment | null>(null);
@@ -258,6 +262,59 @@ export default function App() {
     }
     window.location.href = 'https://panahpsych.ir';
   };
+
+  async function changePassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (savingPassword || !pendingUser) return;
+    const fields = new FormData(event.currentTarget);
+    const password = String(fields.get('password'));
+    if (password !== fields.get('repeat')) {
+      setPasswordError('دو رمز با هم فرق دارند.');
+      return;
+    }
+    setSavingPassword(true);
+    setPasswordError('');
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user?.id !== pendingUser) {
+        window.location.reload();
+        return;
+      }
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        setPasswordError(error.code === 'same_password' ? 'رمز جدید باید با رمز اولیه فرق داشته باشد.' : 'رمز تغییر نکرد. یک رمز قوی‌تر انتخاب کنید یا دوباره وارد شوید.');
+        return;
+      }
+      window.location.reload();
+    } catch {
+      setPasswordError('ارتباط برقرار نشد. صفحه را دوباره باز کنید.');
+    } finally {
+      setSavingPassword(false);
+    }
+  }
+
+  if (pendingUser && !loading && !accessDenied) {
+    return (
+      <main dir="rtl" className="min-h-screen grid place-items-center bg-[#47443E] p-5 text-[#373932]">
+        <form onSubmit={changePassword} className="w-full max-w-md rounded-3xl bg-[#F8F5EF] p-7 space-y-5">
+          <h1 className="text-xl font-bold">تغییر رمز اولیه</h1>
+          <p>برای ورود به پنل پناه، رمز شخصی خود را با حداقل ۱۰ کاراکتر انتخاب کنید.</p>
+          {['password', 'repeat'].map(field => (
+            <label key={field} className="block">
+              {field === 'password' ? 'رمز جدید' : 'تکرار رمز جدید'}
+              <input className="mt-2 block w-full rounded-xl border bg-white p-3" dir="ltr"
+                type="password" autoComplete="new-password" name={field} required minLength={10} />
+            </label>
+          ))}
+          {passwordError && <p role="alert" className="text-red-800">{passwordError}</p>}
+          <button type="submit" disabled={savingPassword} className="w-full rounded-xl bg-[#405542] text-white py-3">
+            {savingPassword ? 'در حال ثبت…' : 'ذخیره رمز و ورود به پنل'}
+          </button>
+          <button type="button" disabled={savingPassword} onClick={handleLogout}>خروج از حساب</button>
+        </form>
+      </main>
+    );
+  }
 
   if (accessDenied) {
     return (
