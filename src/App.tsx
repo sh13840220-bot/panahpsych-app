@@ -8,32 +8,16 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { detectSessionInUrl: false }
 });
 
-import { NavTab, Appointment, AppointmentStatus, Client, SystemNotification, TherapistProfile, Workshop, WorkshopParticipant } from './types';
-import { 
-  initialTherapistProfile, 
-  initialClients, 
-  initialNotifications,
-  initialWorkshops
-} from './data/mockData';
-import { AvailabilityView } from './components/AvailabilityView';
-import { Header } from './components/Header';
-import { DashboardView } from './components/DashboardView';
-import { AppointmentsView } from './components/AppointmentsView';
-import { ClientsView } from './components/ClientsView';
-import { WorkshopsView } from './components/WorkshopsView';
-import { ProfileView } from './components/ProfileView';
-import { SettingsView } from './components/SettingsView';
+import type { Appointment, AppointmentStatus } from './types';
+import { Portal } from './components/Portal';
 import { OnlineSessionModal } from './components/OnlineSessionModal';
 import { AppointmentNotesModal } from './components/AppointmentNotesModal';
-import { Footer } from './components/Footer';
-
 export default function App() {
   const [pendingUser, setPendingUser] = useState<string | null>(null);
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   // Navigation & UI state
-  const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [email,setEmail] = useState('');
   const [userName, setUserName] = useState<string>('روانشناس');
   const [loading, setLoading] = useState<boolean>(true);
   const [accessDenied, setAccessDenied] = useState<boolean>(false);
@@ -120,7 +104,7 @@ export default function App() {
         setPendingUser(psychologist.must_change_password ? psychologist.id : null);
         const name = psychologist.full_name || session.user.email || 'روانشناس';
         setUserName(name);
-        setTherapist(prev => ({ ...prev, name }));
+        setEmail(session.user.email || '');
         setLoading(false);
       } catch (err) {
         console.error('Error handling auth session:', err);
@@ -136,12 +120,8 @@ export default function App() {
   }, []);
 
   // Domain Data State
-  const [therapist, setTherapist] = useState<TherapistProfile>(initialTherapistProfile);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [clients, setClients] = useState<Client[]>(initialClients);
-  const [notifications, setNotifications] = useState<SystemNotification[]>(initialNotifications);
-  const [workshops, setWorkshops] = useState<Workshop[]>(initialWorkshops);
-
+  const [ready,setReady] = useState(false);
   const [scheduleMessage, setScheduleMessage] = useState('');
   useEffect(() => {
     if (loading || accessDenied || pendingUser) return;
@@ -152,8 +132,9 @@ export default function App() {
         .not('client_id', 'is', null).order('starts_at');
       if (!active) return;
       if (error) { setScheduleMessage('دریافت نوبت‌ها ممکن نشد.'); return; }
+      setReady(true);
       setAppointments(data.map(row => ({
-        id: row.id, clientId: row.client_id, clientName: row.client_name,
+        startsAt: row.starts_at, id: row.id, clientId: row.client_id, clientName: row.client_name,
         clientAvatar: '', clientPhone: '', date: new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(row.starts_at)),
         time: new Date(row.starts_at).toLocaleTimeString('fa-IR', { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit' }),
         type: row.kind, status: row.status, clinicalNotes: row.clinical_notes, durationMinutes: row.duration_minutes, officeName: (row.visit_offices as unknown as { name: string } | null)?.name
@@ -168,57 +149,12 @@ export default function App() {
   const [activeOnlineSession, setActiveOnlineSession] = useState<Appointment | null>(null);
   const [activeNotesAppointment, setActiveNotesAppointment] = useState<Appointment | null>(null);
 
-  // Upcoming count for badge
-  const todayUpcomingCount = appointments.filter(
-    a => a.date === new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) && (a.status === 'confirmed' || a.status === 'pending')
-  ).length;
-
-  // Workshop Handlers
-  const handleAddWorkshop = (newWs: Omit<Workshop, 'id' | 'createdAt' | 'registeredCount' | 'participants'>) => {
-    const workshop: Workshop = {
-      ...newWs,
-      id: `ws-${Date.now()}`,
-      createdAt: '۱۴۰۳/۰۵/۲۵',
-      registeredCount: 0,
-      participants: []
-    };
-    setWorkshops(prev => [workshop, ...prev]);
-  };
-
-  const handleRegisterParticipant = (workshopId: string, pData: Omit<WorkshopParticipant, 'id' | 'registeredAt' | 'status'>) => {
-    const newP: WorkshopParticipant = {
-      ...pData,
-      id: `part-${Date.now()}`,
-      registeredAt: '۱۴۰۳/۰۵/۲۵',
-      status: 'confirmed'
-    };
-    setWorkshops(prev => prev.map(w => {
-      if (w.id === workshopId) {
-        return {
-          ...w,
-          registeredCount: w.registeredCount + 1,
-          participants: [newP, ...w.participants]
-        };
-      }
-      return w;
-    }));
-  };
-
-  // Handlers
-  const handleStartOnlineSession = (apt: Appointment) => {
-    setActiveOnlineSession(apt);
-  };
-
   const handleCompleteSession = async (aptId: string, notes: string) => {
     const { error, data } = await supabase.from('appointment_slots').update({ status: 'completed', clinical_notes: notes }).eq('id', aptId).select('id').single();
     if (error || !data) { setScheduleMessage('ذخیره تغییرات ممکن نشد.'); return; }
     setAppointments(prev =>
       prev.map(a => (a.id === aptId ? { ...a, status: 'completed', clinicalNotes: notes } : a))
     );
-  };
-
-  const handleOpenNotesModal = (apt: Appointment) => {
-    setActiveNotesAppointment(apt);
   };
 
   const handleSaveAppointmentNotes = async (aptId: string, notes: string) => {
@@ -235,22 +171,6 @@ export default function App() {
     setAppointments(prev =>
       prev.map(a => (a.id === aptId ? { ...a, status: newStatus } : a))
     );
-  };
-
-  const handleUpdateClientNotes = (clientId: string, newNotes: string) => {
-    setClients(prev =>
-      prev.map(c => (c.id === clientId ? { ...c, confidentialNotes: newNotes } : c))
-    );
-  };
-
-  const handleMarkNotificationRead = (notifId: string) => {
-    setNotifications(prev =>
-      prev.map(n => (n.id === notifId ? { ...n, isRead: true } : n))
-    );
-  };
-
-  const handleUpdateProfile = (updated: Partial<TherapistProfile>) => {
-    setTherapist(prev => ({ ...prev, ...updated }));
   };
 
   const handleLogout = async () => {
@@ -353,91 +273,10 @@ export default function App() {
           : 'bg-[#47443E] text-[#F8F5EF]'
       }`}
     >
-      {/* Background Ambient Blobs */}
-      <div className={`fixed -top-32 -right-32 w-[32rem] h-[32rem] rounded-full blur-[120px] pointer-events-none -z-10 transition-colors ${
-        theme === 'light' ? 'bg-[#7D8B70]/15' : 'bg-[#A3B69A]/10'
-      }`} />
-      <div className={`fixed -bottom-32 -left-32 w-[36rem] h-[36rem] rounded-full blur-[140px] pointer-events-none -z-10 transition-colors ${
-        theme === 'light' ? 'bg-[#B6C1A8]/30' : 'bg-[#A3B69A]/8'
-      }`} />
-
-      {/* Unified Minimalist Header */}
-      <Header
-        currentTab={currentTab}
-        onSelectTab={setCurrentTab}
-        therapist={therapist}
-        upcomingCount={todayUpcomingCount}
-        notifications={notifications}
-        onMarkNotificationRead={handleMarkNotificationRead}
-        onOpenAvailability={() => setCurrentTab('availability')}
-        onSearchChange={setSearchQuery}
-        searchQuery={searchQuery}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-        onLogout={handleLogout}
-      />
-
-      {/* Main View Content Container */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-24 pb-8">
-        <p role="status">{scheduleMessage}</p>
-        {currentTab === 'availability' && <AvailabilityView client={supabase} />}
-        {currentTab === 'dashboard' && (
-          <DashboardView
-            userName={userName}
-            therapist={therapist}
-            appointments={appointments}
-            clients={clients}
-            onNavigateTab={setCurrentTab}
-            onStartOnlineSession={handleStartOnlineSession}
-            onOpenNotesModal={handleOpenNotesModal}
-            onUpdateStatus={handleUpdateAppointmentStatus}
-          />
-        )}
-
-        {currentTab === 'appointments' && (
-          <AppointmentsView
-            appointments={appointments}
-            onStartOnlineSession={handleStartOnlineSession}
-            onOpenNotesModal={handleOpenNotesModal}
-            onUpdateStatus={handleUpdateAppointmentStatus}
-            onOpenAvailability={() => setCurrentTab('availability')}
-            searchQuery={searchQuery}
-          />
-        )}
-
-        {currentTab === 'clients' && (
-          <ClientsView
-            clients={clients}
-            onUpdateClientNotes={handleUpdateClientNotes}
-            searchQuery={searchQuery}
-          />
-        )}
-
-        {currentTab === 'workshops' && (
-          <WorkshopsView
-            workshops={workshops}
-            therapist={therapist}
-            onAddWorkshop={handleAddWorkshop}
-            onRegisterParticipant={handleRegisterParticipant}
-            searchQuery={searchQuery}
-          />
-        )}
-
-        {currentTab === 'profile' && (
-          <ProfileView
-            client={supabase}
-            therapist={therapist}
-            onUpdateProfile={handleUpdateProfile}
-          />
-        )}
-
-        {currentTab === 'settings' && (
-          <SettingsView />
-        )}
-      </main>
-
-      <Footer />
-
+      <Portal client={supabase} name={userName} email={email} theme={theme} toggle={handleToggleTheme}
+        logout={handleLogout} appointments={appointments} ready={ready} message={scheduleMessage}
+        dismiss={()=>setScheduleMessage('')} notes={setActiveNotesAppointment} start={setActiveOnlineSession}
+        update={handleUpdateAppointmentStatus}/>
       {/* Global Modals */}
       {activeOnlineSession && (
         <OnlineSessionModal
