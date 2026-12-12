@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft } from 'lucide-react';
+import { Admin } from './Account';
+import './operations.css';
+
+const sections = [
+ ['summary','نمای کلی',LayoutDashboard],['payments','پرداخت‌ها',Wallet],['gateways','تراکنش درگاه‌ها',Receipt],
+ ['income','گزارش مالی',ChartColumn],['bank','تغییر شبا',Landmark],['clients','مراجعین',Users],
+ ['team','درمانگران',UserRoundCheck],['visits','نوبت‌ها',CalendarDays],['rates','تعرفه‌ها',Receipt],
+ ['offices','مطب‌ها',MapPin],['contracts','قراردادها',FileSignature],['tests','آزمون‌ها',BookOpen],
+ ['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
+] as const;
+const labels:Record<string,string>={
+ paused:'رزرو متوقف', 'clients/paused':'توقف رزرو مراجع','clients/resume':'بازگشایی رزرو مراجع',active:'فعال', inactive:'غیرفعال',waiting:'منتظر پرداخت',confirmed:'قطعی',review:'بررسی رسید',late:'پرداخت دیرهنگام',
+ attention:'نیازمند بررسی',cancelled:'لغوشده',expired:'پایان مهلت',rejected:'رد شده',booked:'رزرو قطعی',registered:'بدون رزرو قطعی',
+ open:'آزاد',held:'در انتظار پرداخت یا بررسی',closed:'بسته',approved:'تأیید شده',pending:'در انتظار بررسی',
+ manual:'پیگیری دستی',unverified:'تأیید نشده',logged:'ثبت شده',online:'آنلاین',in_person:'حضوری',phone:'تلفنی',
+ title:'عنوان صفحه اصلی',intro:'متن معرفی',banner:'اطلاعیه بالای سایت',articleTitle:'عنوان مقاله',articleBody:'متن مقاله',
+ blu:'لینک پرداخت بلو',zibal:'نمایش زیبال',digipay:'نمایش دیجی‌پی',collaboration:'صفحه جذب درمانگر',
+ 'articles-soon':'صفحه مقالات',assessments:'بخش آزمون‌ها','payment/confirmed':'تأیید پرداخت','payment/rejected':'رد رسید',
+ 'team/active':'فعال‌سازی درمانگر','team/inactive':'غیرفعال‌سازی درمانگر','visits/open':'باز کردن نوبت','visits/closed':'بستن نوبت',
+ 'site/edit':'تغییر سایت','contracts/approved':'تأیید قرارداد'
+};
+const filters:Record<string,string[]>={
+ payments:['attention','review','confirmed','waiting','late','expired','cancelled','rejected'],
+ gateways:['manual','confirmed','unverified'],clients:['booked','registered','paused'],team:['active','inactive'],
+ visits:['open','booked','held','closed','expired'],contracts:['approved','pending']
+};
+type Row={id:string;title:string;detail?:string;ref?:string;stamp?:string;visit?:string;state:string;amount?:number};
+type Data={rows?:Row[];count?:number;trend?:{day:string;n:number;total:number}[];[k:string]:unknown};
+const num=(v:unknown)=>Number(v||0).toLocaleString('fa-IR');
+const date=(v?:string)=>v?new Date(v).toLocaleString('fa-IR',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Tehran'}):'';
+const nameOf=(key:string)=>labels[key]||key;
+const cards=[
+ ['total','مبلغ قطعی · تومان','income'],['confirmed','پرداخت قطعی','payments','confirmed'],['payments','سفارش ثبت‌شده','payments'],
+ ['clients','حساب مراجع جدید','clients'],['team','درمانگر فعال فعلی','team','active'],['visits','زمان رزروشده','visits','booked'],
+ ['tests','آزمون تکمیل‌شده','tests'],['contracts','قرارداد ثبت‌شده','contracts']
+];
+const texts=['title','intro','banner','articleTitle','articleBody'];
+export function Operations({client}:{client:SupabaseClient}){
+ const [area,setArea]=useState('summary'),[term,setTerm]=useState(''),[state,setState]=useState('');
+ const [page,setPage]=useState(0),[from,setFrom]=useState(''),[to,setTo]=useState('');
+ const [data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [rev,refresh]=useState(0),[busy,setBusy]=useState(false);
+ const dates=!['bank','team','rates','offices','site'].includes(area);
+ function go(next:string,status=''){
+   setArea(next);setPage(0);setTerm('');setState(status);setNotice('');setError('');setData(null);refresh(x=>x+1);
+   document.querySelector('.ops')?.scrollIntoView({block:'start'});
+ }
+ useEffect(()=>{
+   if(area==='bank')return;
+   let active=true;
+   setData(null);setError('');
+   if(dates&&from&&to&&from>to){setError('تاریخ شروع بعد از پایان است.');return}
+   const timer=setTimeout(async()=>{
+     try{
+       const res=await client.rpc('panah_ops',{area,term,filter_state:state,page_no:page,
+         since_date:dates&&from||null,until_date:dates&&to||null});
+       if(res.error||!res.data)throw Error();
+       if(active)setData(res.data);
+     }catch{if(active)setError('دریافت اطلاعات ممکن نشد. دسترسی مدیر و اتصال را بررسی کنید.')}
+   },term?300:0);
+   return ()=>{active=false;clearTimeout(timer)};
+ },[area,term,state,page,from,to,rev,client,dates]);
+ async function act(op:string,item:string,expected:string,value:string,question:string){
+   if(busy||!window.confirm(question))return;
+   const reason=window.prompt('دلیل تغییر برای تاریخچه مدیریت (بدون اطلاعات محرمانه)');
+   if(reason===null)return;
+   if(reason.trim().length<3||reason.length>400){setNotice('تغییری ثبت نشد. دلیل باید بین ۳ تا ۴۰۰ نویسه باشد.');return}
+   setBusy(true);setNotice('');
+   try{
+     const res=await client.rpc('panah_manage',{op,item,expected,new_value:value,reason});
+     if(res.error)throw Error();
+     setNotice('تغییر ثبت شد.');setPage(0);refresh(x=>x+1);
+   }catch{setNotice('تغییر ثبت نشد. ممکن است رکورد تغییر کرده یا نوبت فعالی وجود داشته باشد. فهرست را تازه کنید.')}
+   finally{setBusy(false)}
+ }
+ function actions(r:Row){
+   const button=(label:string,next:string,extra='')=><button disabled={busy} onClick={()=>act(area==='payments'?'payment':area,r.id,r.state,next,
+     label+' برای '+r.title+'؟ '+extra)}>{label}</button>;
+   if(area==='payments'&&r.state==='review')return <>{button('تأیید و قطعی کردن نوبت','confirmed','فقط پس از تطبیق واریز '+num(r.amount)+' تومان با کد '+r.ref+' در بلو.')}{button('رد رسید','rejected','این کار پولی برگشت نمی‌دهد.')}</>;
+   if(area==='clients')return r.state==='paused'?button('فعال کردن رزرو','resume'):button('توقف رزرو جدید','paused','نوبت‌های قبلی حفظ می‌شوند.');
+   if(area==='team')return r.state==='active'?button('غیرفعال کردن','inactive','ورود و رزرو جدید متوقف می‌شود.'):button('فعال کردن','active');
+   if(area==='visits'&&['open','closed'].includes(r.state))return r.state==='open'?button('بستن زمان','closed',date(r.stamp)):button('باز کردن زمان','open',date(r.stamp));
+   if(area==='contracts'&&r.state==='pending')return button('ثبت تأیید قرارداد','approved','فقط پس از بررسی نسخه امضاشده. حساب جدید ساخته نمی‌شود.');
+ }
+ return <div className="ops">
+ <select className="ops-menu" disabled={busy} aria-label="انتخاب بخش مدیریت" value={area} onChange={e=>go(e.target.value)}>{sections.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
+ <nav aria-label="بخش‌های مدیریت">{sections.map(([key,label,Icon])=><button key={key} disabled={busy} aria-current={area===key?'page':undefined} onClick={()=>go(key)}><Icon size={17}/>{label}</button>)}</nav>
+ <section className="ops-body">
+ <header><h2>{sections.find(s=>s[0]===area)?.[1]}</h2>{area!=='bank'&&<button disabled={busy} aria-label="تازه‌سازی" onClick={()=>refresh(x=>x+1)}><RefreshCw size={16}/></button>}</header>
+ {dates&&<div className="ops-tools">
+ <label>از <input type="date" value={from} onChange={e=>{setFrom(e.target.value);setPage(0)}}/></label>
+ <label>تا <input type="date" value={to} onChange={e=>{setTo(e.target.value);setPage(0)}}/></label>
+ <button onClick={()=>{setFrom('');setTo('');setPage(0)}}>همه زمان‌ها</button></div>}
+ {!['summary','bank','site','tests','income'].includes(area)&&<div className="ops-tools">
+ <input type="search" placeholder="جست‌وجوی نام یا کد…" aria-label="جست‌وجو" value={term} onChange={e=>{setTerm(e.target.value);setPage(0)}}/>
+ {filters[area]&&<select aria-label="وضعیت" value={state} onChange={e=>{setState(e.target.value);setPage(0)}}><option value="">همه وضعیت‌ها</option>{filters[area].map(k=><option key={k} value={k}>{labels[k]}</option>)}</select>}
+ </div>}
+ {notice&&<p role="status">{notice}</p>}
+ {area==='bank'?<Admin client={client}/>:error?<p role="alert">{error}</p>:!data?<p role="status">در حال دریافت…</p>:area==='summary'?<>
+ <h3>نیاز به رسیدگی · همه زمان‌ها</h3>
+ <div className="ops-queue">{[['review','رسید و پرداخت دیرهنگام','payments','attention'],['bank','تغییر شبا','bank',''],['manual','پیگیری درگاه','gateways','manual']].map(([k,l,a,s])=><button key={k} onClick={()=>{setFrom('');setTo('');go(a,s)}}><b>{num(data[k])}</b>{l}<ArrowLeft size={15}/></button>)}</div>
+ <h3>عملکرد در بازه انتخابی</h3>
+ <div className="ops-cards">{cards.map(([k,l,a,s])=><button key={k} onClick={()=>go(a,s)}><span>{l}</span><strong>{num(data[k])}</strong></button>)}</div>
+ <p>مبالغ بر اساس تاریخ ثبت سفارش و نوبت‌ها بر اساس زمان جلسه، به وقت تهران محاسبه می‌شوند.</p>
+ {!!data.trend?.length&&<><h3>آخرین روزهای دارای پرداخت قطعی</h3>{data.trend.map(t=><div className="ops-trend" key={t.day}><span>{new Date(t.day).toLocaleDateString('fa-IR')}</span><meter min={0} max={Math.max(...data.trend!.map(x=>x.total))} value={t.total}/><span>{num(t.n)} مورد · {num(t.total)} تومان</span></div>)}</>}
+ </>:area==='site'?<>
+ <p>تغییرات در بازدید بعدی اعمال می‌شوند. نمایش درگاه به تنظیمات سرور هم وابسته است. لینک بلو را فقط وقتی ببندید که روش دیگری در دسترس است.</p>
+ {texts.map(k=><form key={k} onSubmit={e=>{e.preventDefault();const v=String(new FormData(e.currentTarget).get('v')||'').trim();void act('site',k,String(data[k]),v,'انتشار تغییر «'+labels[k]+'» روی سایت؟')}}>
+ <label>{labels[k]}<textarea name="v" rows={k==='articleBody'?8:2} maxLength={k==='articleBody'?10000:500} defaultValue={String(data[k]||'')}/></label>
+ <button disabled={busy}>ذخیره و انتشار</button></form>)}
+ {Object.keys(data).filter(k=>!texts.includes(k)).sort().map(k=><div className="ops-toggle" key={k}><span>{labels[k]||k.toUpperCase()}</span><button role="switch" aria-checked={data[k]==='on'} disabled={busy} onClick={()=>act('site',k,String(data[k]),data[k]==='on'?'off':'on','نمایش '+nameOf(k)+' تغییر کند؟')}>{data[k]==='on'?'روشن':'خاموش'}</button></div>)}
+ </>:<>
+ {area==='income'&&<p>ناخالص پرداخت‌های قطعی هر درمانگر، پیش از کسر سهم پناه. این گزارش به معنی تسویه نیست.</p>}
+ {area==='tests'&&<p>تعداد تکمیل و کاربران یکتا به تفکیک آزمون، بدون محتوای پاسخ‌ها.</p>}
+ {area==='gateways'&&<p>مبالغ تلاش‌های درگاه لزوماً وصول نشده‌اند. موارد پیگیری دستی را با گزارش پذیرنده تطبیق دهید.</p>}
+ {area==='rates'&&<p>تعرفه را خود درمانگر تعیین می‌کند.</p>}
+ <p>{num(data.count??data.rows?.length)} مورد</p>
+ {data.rows?.map(r=><article key={r.id}>
+ <div><strong>{area==='log'?nameOf(r.title):r.title}</strong>{r.detail&&<p dir="auto">{r.detail.replace(/^(online|in_person|phone)\b/,nameOf)}</p>}
+ {r.stamp&&<small>{date(r.stamp)}</small>}{r.visit&&<p>جلسه · {date(r.visit)}</p>}</div>
+ <div>{r.state&&<span className="ops-tag">{nameOf(r.state)}</span>}
+ {r.amount!=null&&<p>{num(r.amount)} {area==='tests'?'تکمیل':'تومان'}</p>}
+ {r.ref&&<small>{area==='tests'?'کاربر یکتا ':['clients','income'].includes(area)?'نوبت قطعی ':area==='rates'?'دقیقه ':['payments','gateways'].includes(area)?'کد پیگیری ':''}<bdi>{r.ref}</bdi></small>}</div>
+ <div className="ops-actions">{actions(r)}</div></article>)}
+ {!data.rows?.length&&<p>موردی با این مشخصات پیدا نشد.</p>}
+ {(data.count||0)>30&&<div className="ops-tools"><button disabled={!page} onClick={()=>setPage(page-1)}>قبلی</button>{num(page+1)} از {num(Math.ceil(data.count!/30))}<button disabled={(page+1)*30>=data.count!} onClick={()=>setPage(page+1)}>بعدی</button></div>}
+ </>}
+ </section></div>
+}

@@ -18,7 +18,8 @@ import { fa, labels } from '../visitSchedule';
 import { Rates } from './Rates';
 import { AvailabilityView } from './AvailabilityView';
 import './portal.css';
-import { Admin, Profile, Bank, type Account } from './Account';
+import { Operations } from "./Operations";
+import { Profile, Bank, type Account } from './Account';
 import { ShieldCheck } from 'lucide-react';
 
 const sections = [
@@ -149,7 +150,7 @@ export function Portal(props: Props) {
                   <h1>پنل مدیریت</h1>
                   <button onClick={() => go()}>بازگشت به پنل درمانگر</button>
                 </div>
-                <Admin client={client} />
+                <Operations client={client} />
               </>
             ) : !account.complete ? (
               <>
