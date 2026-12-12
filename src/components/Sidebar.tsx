@@ -55,7 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
             <div>
               <h1 className="text-xl font-bold tracking-tight text-[#F8F5EF]">پناه</h1>
-              <p className="text-xs text-[#D8D2C8]">سامانه روانشناسان همکار</p>
+              <p className="text-xs text-[#D8D2C8]">سامانه درمانگران</p>
             </div>
           </div>
           {/* Close button for mobile */}
@@ -142,7 +142,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         <button 
-          onClick={() => alert('جهت خروج از سامانه همکاران پناه مطمئن هستید؟')}
+          onClick={() => alert('جهت خروج از سامانه درمانگران پناه مطمئن هستید؟')}
           className="w-full mt-3 flex items-center justify-center gap-2 py-2 text-xs font-medium text-[#D8D2C8] hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />
