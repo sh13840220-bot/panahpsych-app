@@ -119,12 +119,13 @@ export default function App() {
     };
   }, []);
 
+  const [complete,setComplete]=useState(false);
   // Domain Data State
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [ready,setReady] = useState(false);
   const [scheduleMessage, setScheduleMessage] = useState('');
   useEffect(() => {
-    if (loading || accessDenied || pendingUser) return;
+    if (!complete || loading || accessDenied || pendingUser) return;
     let active = true;
     async function refresh() {
       const { data, error } = await supabase.from('appointment_slots')
@@ -143,7 +144,7 @@ export default function App() {
     void refresh();
     const timer = window.setInterval(refresh, 15000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [loading, accessDenied, pendingUser]);
+  }, [complete, loading, accessDenied, pendingUser]);
 
   // Modals
   const [activeOnlineSession, setActiveOnlineSession] = useState<Appointment | null>(null);
@@ -273,7 +274,7 @@ export default function App() {
           : 'bg-[#47443E] text-[#F8F5EF]'
       }`}
     >
-      <Portal client={supabase} name={userName} email={email} theme={theme} toggle={handleToggleTheme}
+      <Portal onComplete={setComplete} client={supabase} name={userName} email={email} theme={theme} toggle={handleToggleTheme}
         logout={handleLogout} appointments={appointments} ready={ready} message={scheduleMessage}
         dismiss={()=>setScheduleMessage('')} notes={setActiveNotesAppointment} start={setActiveOnlineSession}
         update={handleUpdateAppointmentStatus}/>
