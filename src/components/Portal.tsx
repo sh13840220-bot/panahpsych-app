@@ -18,10 +18,12 @@ import { fa, labels } from '../visitSchedule';
 import { Rates } from './Rates';
 import { AvailabilityView } from './AvailabilityView';
 import './portal.css';
+import { Admin, Profile, Bank, type Account } from './Account';
+import { ShieldCheck } from 'lucide-react';
 
 const sections = [
-  ['profile', 'پروفایل', UserRound, 'اطلاعات حساب کاربری'],
-  ['finance', 'امور مالی', Wallet, 'تعیین تعرفهٔ جلسات'],
+  ['profile', 'پروفایل', UserRound, 'عکس و اطلاعات حرفه‌ای'],
+  ['finance', 'امور مالی', Wallet, 'شبا و تعرفهٔ جلسات'],
   ['schedule', 'نوبت‌دهی', CalendarCheck2, 'رزروها و ساعت‌های کاری'],
   ['education', 'فعالیت آموزشی', GraduationCap, ''],
   ['research', 'پژوهش', BookOpen, ''],
@@ -42,6 +44,7 @@ interface Props {
   logout: () => void;
   appointments: Appointment[];
   ready: boolean;
+  onComplete: (complete: boolean) => void;
   message: string;
   dismiss: () => void;
   notes: (a: Appointment) => void;
@@ -55,9 +58,37 @@ function current() {
 export function Portal(props: Props) {
   const { client, name, email, theme, toggle, logout } = props;
   const [page, setPage] = useState(current);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [attempt, retry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const isManagerPage = () =>
+    new URLSearchParams(location.search).get('section') === 'admin';
+  const [admin, setAdmin] = useState(isManagerPage);
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    client.rpc('therapist_home').then(({ data, error }) => {
+      if (!active) return;
+      if (error || !data) {
+        setFailed(true);
+        return;
+      }
+      setAccount(data);
+      props.onComplete(data.complete);
+    });
+    return () => {
+      active = false;
+    };
+  }, [client, attempt]);
+  function saved(a: Account) {
+    if (!account?.complete && a.complete) go();
+    props.onComplete(a.complete);
+    setAccount(a);
+  }
   useEffect(() => {
     function back() {
       setPage(current());
+      setAdmin(isManagerPage());
     }
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
@@ -69,6 +100,7 @@ export function Portal(props: Props) {
       location.pathname + (id ? '?section=' + id : ''),
     );
     setPage(current());
+    setAdmin(isManagerPage());
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>('.portal main')?.focus();
   }
@@ -96,66 +128,109 @@ export function Portal(props: Props) {
         </button>
       </header>
       <main tabIndex={-1}>
-        {!page ? (
-          <>
-            <div className="welcome">
-              <h1>سلام، {name}</h1>
-              <time>
-                {new Date().toLocaleDateString('fa-IR', {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                  timeZone: 'Asia/Tehran',
-                })}
-              </time>
-            </div>
-            <nav className="tiles" aria-label="بخش‌های پنل">
-              {sections.map(([key, title, Icon, hint]) => (
-                <button key={key} disabled={!hint} onClick={() => go(key)}>
-                  <span className="emblem">
-                    <Icon size={34} strokeWidth={1.55} />
-                  </span>
-                  <strong>{title}</strong>
-                  {hint ? (
-                    <>
-                      <small>{hint}</small>
-                      <ArrowLeft className="arrow" size={21} />
-                    </>
-                  ) : (
-                    <small>به‌زودی</small>
-                  )}
-                </button>
-              ))}
-            </nav>
-          </>
+        {failed ? (
+          <section className="sheet">
+            <p role="alert">اطلاعات حساب دریافت نشد.</p>
+            <button onClick={() => retry(attempt + 1)}>تلاش دوباره</button>
+          </section>
+        ) : !account ? (
+          <p role="status">در حال دریافت اطلاعات…</p>
         ) : (
           <>
-            <div className="heading">
-              <h1>{page[1]}</h1>
-              <button onClick={() => go()}>
-                <ArrowRight size={17} />
-                بازگشت به خانه
+            {account.admin && !admin && (
+              <button className="manage" onClick={() => go('admin')}>
+                <ShieldCheck size={18} />
+                پنل مدیریت
               </button>
-            </div>
-            {page[0] === 'profile' && (
-              <section className="sheet">
-                <h2>اطلاعات حساب</h2>
-                <dl>
-                  <dt>نام و نام خانوادگی</dt>
-                  <dd>{name}</dd>
-                  <dt>ایمیل ورود</dt>
-                  <dd dir="ltr">{email || '—'}</dd>
-                  <dt>وضعیت همکاری</dt>
-                  <dd>فعال</dd>
-                </dl>
-              </section>
             )}
-            {page[0] === 'finance' && <Rates client={client} />}
-            {(page[0] === 'schedule' || page[0] === 'clients') && (
-              <div key={page[0]}>
-                <Records {...props} clients={page[0] === 'clients'} />
-              </div>
+            {admin && account.admin ? (
+              <>
+                <div className="heading">
+                  <h1>پنل مدیریت</h1>
+                  <button onClick={() => go()}>بازگشت به پنل درمانگر</button>
+                </div>
+                <Admin client={client} />
+              </>
+            ) : !account.complete ? (
+              <>
+                <div className="heading">
+                  <h1>تکمیل پروفایل درمانگر</h1>
+                </div>
+                <p className="mb-5">
+                  اطلاعات فرم را بررسی کن، موارد خالی را بنویس و برای ورود به
+                  پنل عکس خودت را ثبت کن.
+                </p>
+                <Profile
+                  client={client}
+                  account={account}
+                  onSaved={saved}
+                  name={name}
+                  email={email}
+                />
+              </>
+            ) : !page ? (
+              <>
+                <div className="welcome">
+                  <h1>سلام، {name}</h1>
+                  <time>
+                    {new Date().toLocaleDateString('fa-IR', {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                      timeZone: 'Asia/Tehran',
+                    })}
+                  </time>
+                </div>
+                <nav className="tiles" aria-label="بخش‌های پنل">
+                  {sections.map(([key, title, Icon, hint]) => (
+                    <button key={key} disabled={!hint} onClick={() => go(key)}>
+                      <span className="emblem">
+                        <Icon size={34} strokeWidth={1.55} />
+                      </span>
+                      <strong>{title}</strong>
+                      {hint ? (
+                        <>
+                          <small>{hint}</small>
+                          <ArrowLeft className="arrow" size={21} />
+                        </>
+                      ) : (
+                        <small>به‌زودی</small>
+                      )}
+                    </button>
+                  ))}
+                </nav>
+              </>
+            ) : (
+              <>
+                <div className="heading">
+                  <h1>{page[1]}</h1>
+                  <button onClick={() => go()}>
+                    <ArrowRight size={17} />
+                    بازگشت به خانه
+                  </button>
+                </div>
+                {page[0] === 'profile' && (
+                  <Profile
+                    client={client}
+                    account={account}
+                    onSaved={saved}
+                    name={name}
+                    email={email}
+                  />
+                )}
+                {page[0] === 'finance' && (
+                  <>
+                    <Bank client={client} account={account} onSaved={saved} />
+                    <Rates client={client} />
+                  </>
+                )}
+                {(page[0] === 'schedule' || page[0] === 'clients') && (
+                  <div key={page[0]}>
+                    <Records {...props} clients={page[0] === 'clients'} />
+                  </div>
+                )}
+              </>
             )}
           </>
         )}
