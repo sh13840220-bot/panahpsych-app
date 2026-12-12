@@ -18,8 +18,7 @@ import { fa, labels } from '../visitSchedule';
 import { Rates } from './Rates';
 import { AvailabilityView } from './AvailabilityView';
 import './portal.css';
-import { Admin, Profile, Bank, type Account } from './Account';
-import { ShieldCheck } from 'lucide-react';
+import { Profile, Bank, type Account } from './Account';
 
 const sections = [
   ['profile', 'پروفایل', UserRound, 'عکس و اطلاعات حرفه‌ای'],
@@ -61,9 +60,6 @@ export function Portal(props: Props) {
   const [account, setAccount] = useState<Account | null>(null);
   const [attempt, retry] = useState(0);
   const [failed, setFailed] = useState(false);
-  const isManagerPage = () =>
-    new URLSearchParams(location.search).get('section') === 'admin';
-  const [admin, setAdmin] = useState(isManagerPage);
   useEffect(() => {
     let active = true;
     setFailed(false);
@@ -88,7 +84,6 @@ export function Portal(props: Props) {
   useEffect(() => {
     function back() {
       setPage(current());
-      setAdmin(isManagerPage());
     }
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
@@ -100,7 +95,6 @@ export function Portal(props: Props) {
       location.pathname + (id ? '?section=' + id : ''),
     );
     setPage(current());
-    setAdmin(isManagerPage());
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>('.portal main')?.focus();
   }
@@ -137,21 +131,7 @@ export function Portal(props: Props) {
           <p role="status">در حال دریافت اطلاعات…</p>
         ) : (
           <>
-            {account.admin && !admin && (
-              <button className="manage" onClick={() => go('admin')}>
-                <ShieldCheck size={18} />
-                پنل مدیریت
-              </button>
-            )}
-            {admin && account.admin ? (
-              <>
-                <div className="heading">
-                  <h1>پنل مدیریت</h1>
-                  <button onClick={() => go()}>بازگشت به پنل درمانگر</button>
-                </div>
-                <Admin client={client} />
-              </>
-            ) : !account.complete ? (
+            {!account.complete ? (
               <>
                 <div className="heading">
                   <h1>تکمیل پروفایل درمانگر</h1>
