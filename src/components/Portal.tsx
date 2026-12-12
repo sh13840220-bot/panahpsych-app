@@ -1,0 +1,304 @@
+import { useEffect, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CalendarCheck2,
+  GraduationCap,
+  LogOut,
+  Moon,
+  Sun,
+  UserRound,
+  UsersRound,
+  Wallet,
+} from 'lucide-react';
+import type { Appointment, AppointmentStatus } from '../types';
+import { fa, labels } from '../visitSchedule';
+import { Rates } from './Rates';
+import { AvailabilityView } from './AvailabilityView';
+import './portal.css';
+
+const sections = [
+  ['profile', 'پروفایل', UserRound, 'اطلاعات حساب کاربری'],
+  ['finance', 'امور مالی', Wallet, 'تعیین تعرفهٔ جلسات'],
+  ['schedule', 'نوبت‌دهی', CalendarCheck2, 'رزروها و ساعت‌های کاری'],
+  ['education', 'فعالیت آموزشی', GraduationCap, ''],
+  ['research', 'پژوهش', BookOpen, ''],
+  ['clients', 'مراجعین', UsersRound, 'سوابق و یادداشت‌ها'],
+] as const;
+const statusText = {
+  confirmed: 'تأیید شده',
+  pending: 'در انتظار تأیید',
+  completed: 'برگزار شده',
+  canceled: 'لغو شده',
+};
+interface Props {
+  client: SupabaseClient;
+  name: string;
+  email: string;
+  theme: 'light' | 'dark';
+  toggle: () => void;
+  logout: () => void;
+  appointments: Appointment[];
+  ready: boolean;
+  message: string;
+  dismiss: () => void;
+  notes: (a: Appointment) => void;
+  start: (a: Appointment) => void;
+  update: (id: string, status: AppointmentStatus) => void;
+}
+function current() {
+  const key = new URLSearchParams(location.search).get('section');
+  return sections.find(([id, , , hint]) => id === key && hint);
+}
+export function Portal(props: Props) {
+  const { client, name, email, theme, toggle, logout } = props;
+  const [page, setPage] = useState(current);
+  useEffect(() => {
+    function back() {
+      setPage(current());
+    }
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, []);
+  function go(id?: string) {
+    history.pushState(
+      null,
+      '',
+      location.pathname + (id ? '?section=' + id : ''),
+    );
+    setPage(current());
+    window.scrollTo(0, 0);
+    document.querySelector<HTMLElement>('.portal main')?.focus();
+  }
+  const light = theme === 'light';
+  return (
+    <div className="portal">
+      <header className="bar">
+        <button className="brand" onClick={() => go()} aria-label="خانه پناه">
+          <img
+            src={'/assets/images/panah_logo_' + theme + '.webp'}
+            alt="پناه"
+          />
+          پنل درمانگران
+        </button>
+        <button
+          className="switch"
+          aria-label={light ? 'حالت شب' : 'حالت روز'}
+          onClick={toggle}
+        >
+          {light ? <Moon size={19} /> : <Sun size={19} />}
+        </button>
+        <button onClick={logout}>
+          <LogOut size={17} />
+          خروج
+        </button>
+      </header>
+      <main tabIndex={-1}>
+        {!page ? (
+          <>
+            <div className="welcome">
+              <h1>سلام، {name}</h1>
+              <time>
+                {new Date().toLocaleDateString('fa-IR', {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                  timeZone: 'Asia/Tehran',
+                })}
+              </time>
+            </div>
+            <nav className="tiles" aria-label="بخش‌های پنل">
+              {sections.map(([key, title, Icon, hint]) => (
+                <button key={key} disabled={!hint} onClick={() => go(key)}>
+                  <span className="emblem">
+                    <Icon size={34} strokeWidth={1.55} />
+                  </span>
+                  <strong>{title}</strong>
+                  {hint ? (
+                    <>
+                      <small>{hint}</small>
+                      <ArrowLeft className="arrow" size={21} />
+                    </>
+                  ) : (
+                    <small>به‌زودی</small>
+                  )}
+                </button>
+              ))}
+            </nav>
+          </>
+        ) : (
+          <>
+            <div className="heading">
+              <h1>{page[1]}</h1>
+              <button onClick={() => go()}>
+                <ArrowRight size={17} />
+                بازگشت به خانه
+              </button>
+            </div>
+            {page[0] === 'profile' && (
+              <section className="sheet">
+                <h2>اطلاعات حساب</h2>
+                <dl>
+                  <dt>نام و نام خانوادگی</dt>
+                  <dd>{name}</dd>
+                  <dt>ایمیل ورود</dt>
+                  <dd dir="ltr">{email || '—'}</dd>
+                  <dt>وضعیت همکاری</dt>
+                  <dd>فعال</dd>
+                </dl>
+              </section>
+            )}
+            {page[0] === 'finance' && <Rates client={client} />}
+            {(page[0] === 'schedule' || page[0] === 'clients') && (
+              <div key={page[0]}>
+                <Records {...props} clients={page[0] === 'clients'} />
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Records({
+  clients,
+  appointments,
+  client,
+  ready,
+  message,
+  dismiss,
+  update,
+  notes,
+  start,
+}: Props & { clients: boolean }) {
+  const [planner, setPlanner] = useState(false);
+  const [query, setQuery] = useState('');
+  const [past, setPast] = useState(false);
+  const matches = appointments.filter((a) =>
+    (a.clientName || 'مراجع').includes(query.trim()),
+  );
+  const people = new Map(matches.map((a) => [a.clientId, a.clientName]));
+  const rows = matches.filter(
+    (a) =>
+      (['completed', 'canceled'].includes(a.status) ||
+        Date.parse(a.startsAt!) + a.durationMinutes * 60000 < Date.now()) ===
+      past,
+  );
+  function session(a: Appointment) {
+    const active = a.status === 'confirmed' || a.status === 'pending';
+    return (
+      <article key={a.id} className="record">
+        <div>
+          <b>{clients ? labels[a.type] : a.clientName || 'مراجع'}</b> ·{' '}
+          {statusText[a.status]}
+          <p>
+            {a.date}، ساعت {a.time} · {fa(a.durationMinutes)} دقیقه{' '}
+            {!clients && labels[a.type]} {a.officeName}
+          </p>
+        </div>
+        <div className="actions">
+          <button onClick={() => notes(a)}>یادداشت</button>
+          {!clients && active && (
+            <>
+              {a.status === 'pending' ? (
+                <button onClick={() => update(a.id, 'confirmed')}>
+                  تأیید نوبت
+                </button>
+              ) : (
+                a.type === 'online' && (
+                  <button onClick={() => start(a)}>ورود به جلسه</button>
+                )
+              )}
+              <button
+                onClick={() => {
+                  if (confirm('جلسه برگزار شده است؟'))
+                    update(a.id, 'completed');
+                }}
+              >
+                ثبت پایان
+              </button>
+              <button
+                onClick={() => {
+                  if (confirm('این نوبت لغو شود؟')) update(a.id, 'canceled');
+                }}
+              >
+                لغو نوبت
+              </button>
+            </>
+          )}
+        </div>
+      </article>
+    );
+  }
+  return (
+    <>
+      {!clients && (
+        <div className="modes">
+          <button aria-pressed={!planner} onClick={() => setPlanner(false)}>
+            نوبت‌های رزروشده
+          </button>
+          <button aria-pressed={planner} onClick={() => setPlanner(true)}>
+            تنظیم ساعت کاری
+          </button>
+        </div>
+      )}
+      {planner ? (
+        <AvailabilityView client={client} />
+      ) : (
+        <section className="sheet">
+          {message && (
+            <p role="alert">
+              {message} <button onClick={dismiss}>بستن</button>
+            </p>
+          )}
+          <div className="filters">
+            <input
+              type="search"
+              aria-label="جست‌وجوی مراجع"
+              placeholder="جست‌وجوی نام مراجع"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {!clients && (
+              <button onClick={() => setPast(!past)}>
+                {past ? 'نمایش نوبت‌های پیش رو' : 'نمایش سوابق'}
+              </button>
+            )}
+          </div>
+          {!ready ? (
+            !message && <p>در حال دریافت اطلاعات…</p>
+          ) : !matches.length ? (
+            <p>
+              {query
+                ? 'مراجعی با این نام پیدا نشد.'
+                : 'هنوز نوبتی رزرو نشده است.'}
+            </p>
+          ) : clients ? (
+            Array.from(people, ([id, title]) => (
+              <details key={id}>
+                <summary>{title || 'مراجع'}</summary>
+                {matches
+                  .filter((a) => a.clientId === id)
+                  .reverse()
+                  .map(session)}
+              </details>
+            ))
+          ) : (
+            <>
+              <h2>{past ? 'سوابق نوبت‌ها' : 'نوبت‌های پیش رو'}</h2>
+              {rows.length ? (
+                (past ? rows.reverse() : rows).map(session)
+              ) : (
+                <p>نوبتی در این فهرست نیست.</p>
+              )}
+            </>
+          )}
+        </section>
+      )}
+    </>
+  );
+}

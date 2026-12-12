@@ -59,6 +59,7 @@ export interface TherapistProfile {
 }
 
 export interface Appointment {
+  startsAt?: string;
   id: string;
   clientId: string;
   clientName: string;
