@@ -154,19 +154,20 @@
 }
 .bank article strong,
 .portal .manage {
-  color: var(--green);
+  color: var(--pnh-primary-strong);
 }
 .portal .manage {
   margin: 18px 0 0 auto;
   padding: 10px 15px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--pnh-border);
   border-radius: 14px;
+  background: var(--pnh-surface);
 }
 .portal button:disabled:not(.tiles button) {
   opacity: 0.6;
 }
 .sheet p[role='alert'] {
-  border-inline-start: 3px solid var(--color-accent);
+  border-inline-start: 3px solid var(--pnh-error);
   padding: 10px;
 }
 @media (max-width: 620px) {

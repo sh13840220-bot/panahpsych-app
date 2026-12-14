@@ -1,32 +1,283 @@
-.ops{display:grid;grid-template-columns:188px minmax(0,1fr);gap:22px;align-items:start;scroll-margin-top:24px}
-.ops nav,.ops-body{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:12px;min-width:0}
-.ops-body{padding:clamp(12px,2.5vw,28px);overflow-wrap:anywhere}
-.ops-body>header,.ops-toggle,.ops-tools,.ops-trend,.ops article .ops-actions,.ops-queue{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
-.ops-body>header,.ops-toggle,.ops-trend{justify-content:space-between}
-.ops-body h2{font-size:1.22rem;font-weight:800}
-.ops-body h3{margin:24px 0 12px;font-weight:700}
-.ops-body p,.ops-body small{font-size:.86rem;color:var(--text-secondary);line-height:1.9;margin:7px 0}
-.ops button,.ops input,.ops textarea,.ops select{font:inherit;font-size:.86rem;color:inherit;padding:10px;border-radius:12px;background:transparent;border:1px solid var(--line);min-width:0;max-width:100%}
-.ops select option{background:var(--paper)}
-.ops button{display:flex;gap:8px;align-items:center;justify-content:center}
-.ops button:disabled{opacity:.55}
-.ops nav button{width:100%;justify-content:start;border-color:transparent;margin:2px 0}
-.ops button[aria-current],.ops button[aria-checked=true]{color:#fff;background:#304c40}
-.ops button:hover:not(:disabled):not([aria-current]){border-color:var(--color-primary)}
-.ops-tools{margin:15px 0}
-.ops-tools label{font-size:.85rem}
-.ops-tools input[type=search],.ops-trend meter{flex:1;min-width:80px}
-.ops-queue button{flex:auto;background:color-mix(in srgb,var(--color-primary) 12%,transparent)}
-.ops-queue b{font-size:1.12rem}
-.ops-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px}
-.ops-cards button{align-items:start;flex-direction:column;padding:16px;text-align:right}
-.ops-cards strong{font-size:1.4rem}
-.ops-trend{font-size:.8rem;margin:12px 0}
-.ops article,.ops-toggle,.ops-body>form{border-top:1px solid var(--line);padding:15px 0}
-.ops article{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:6px 16px}
-.ops article .ops-actions{grid-column:1/-1}
-.ops article .ops-actions:empty{display:none}
-.ops-tag,.ops-body>p[role=status]{display:inline-block;border-radius:12px;padding:5px 10px;background:color-mix(in srgb,var(--color-primary) 18%,transparent);font-size:.8rem}
-.ops textarea{display:block;width:100%;margin:8px auto}
-@media(max-width:800px){.ops{grid-template-columns:minmax(0,1fr);gap:12px}.ops nav{display:flex;overflow:auto;gap:4px;padding:6px}.ops nav button{flex:none;width:auto;white-space:nowrap}.ops-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-cards button{padding:10px}.ops-cards strong{font-size:1.05rem}.ops-tools input[type=date]{max-width:132px}.ops article{font-size:.9rem}.ops nav svg{width:15px}}
-.ops-menu{display:none}@media(max-width:800px){.ops .ops-menu{display:block;width:100%;background:var(--paper);font-size:1rem}.ops nav{display:none}}
+/* ==========================================================================
+   PANAH Owner Operations Console — Unified Design System Stylesheet
+   Uses --pnh-* semantic tokens and logical RTL properties.
+   ========================================================================== */
+
+.ops {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  scroll-margin-top: 24px;
+}
+
+.ops nav,
+.ops-body {
+  background: var(--pnh-surface);
+  border: 1px solid var(--pnh-border);
+  border-radius: var(--pnh-radius-lg);
+  padding: 14px;
+  min-width: 0;
+  box-shadow: var(--pnh-shadow-sm);
+}
+
+.ops nav {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ops-body {
+  padding: clamp(16px, 2.8vw, 30px);
+  overflow-wrap: anywhere;
+}
+
+.ops-body > header,
+.ops-toggle,
+.ops-tools,
+.ops-trend,
+.ops article .ops-actions,
+.ops-queue {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ops-body > header,
+.ops-toggle,
+.ops-trend {
+  justify-content: space-between;
+}
+
+.ops-body > header {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--pnh-divider);
+  margin-bottom: 14px;
+}
+
+.ops-body h2 {
+  font-family: var(--pnh-font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--pnh-text);
+}
+
+.ops-body h3 {
+  margin: 24px 0 12px;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--pnh-text);
+}
+
+.ops-body p,
+.ops-body small {
+  font-size: 0.875rem;
+  color: var(--pnh-text-muted);
+  line-height: 1.85;
+  margin: 6px 0;
+}
+
+.ops button,
+.ops input,
+.ops textarea,
+.ops select {
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--pnh-text);
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: var(--pnh-radius-md);
+  background: var(--pnh-surface-elevated);
+  border: 1px solid var(--pnh-border);
+  min-width: 0;
+  max-width: 100%;
+  transition: border-color var(--pnh-duration-fast) var(--pnh-ease),
+              background-color var(--pnh-duration-fast) var(--pnh-ease);
+}
+
+.ops select option {
+  background: var(--pnh-surface);
+  color: var(--pnh-text);
+}
+
+.ops button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.ops button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ops nav button {
+  width: 100%;
+  justify-content: flex-start;
+  background: transparent;
+  border-color: transparent;
+  padding: 10px 12px;
+}
+
+.ops button[aria-current],
+.ops button[aria-checked='true'] {
+  background: var(--pnh-btn-bg);
+  color: var(--pnh-btn-text);
+  border-color: transparent;
+  font-weight: 700;
+}
+
+.ops button:hover:not(:disabled):not([aria-current]) {
+  border-color: var(--pnh-primary-strong);
+}
+
+.ops-tools {
+  margin: 14px 0;
+}
+
+.ops-tools label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ops-tools input[type='search'],
+.ops-trend meter {
+  flex: 1;
+  min-width: 120px;
+}
+
+.ops-queue {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.ops-queue button {
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--pnh-warning-bg);
+  border-color: var(--pnh-warning-border);
+  color: var(--pnh-warning);
+}
+
+.ops-queue b {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.ops-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+}
+
+.ops-cards button {
+  align-items: flex-start;
+  flex-direction: column;
+  padding: 16px;
+  text-align: start;
+  background: var(--pnh-surface-elevated);
+}
+
+.ops-cards span {
+  font-size: 0.8rem;
+  color: var(--pnh-text-muted);
+}
+
+.ops-cards strong {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--pnh-text);
+}
+
+.ops-trend {
+  font-size: 0.85rem;
+  margin: 10px 0;
+}
+
+.ops-trend meter {
+  height: 10px;
+  accent-color: var(--pnh-primary-strong);
+}
+
+.ops article,
+.ops-toggle,
+.ops-body > form {
+  border-top: 1px solid var(--pnh-divider);
+  padding: 16px 0;
+}
+
+.ops article {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px 18px;
+}
+
+.ops article .ops-actions {
+  grid-column: 1 / -1;
+}
+
+.ops article .ops-actions:empty {
+  display: none;
+}
+
+.ops-tag,
+.ops-body > p[role='status'] {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--pnh-radius-pill);
+  padding: 4px 12px;
+  background: var(--pnh-surface-muted);
+  border: 1px solid var(--pnh-border);
+  color: var(--pnh-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ops textarea {
+  display: block;
+  width: 100%;
+  margin: 8px auto;
+  min-height: 92px;
+}
+
+.ops-menu {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .ops {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ops .ops-menu {
+    display: block;
+    width: 100%;
+    background: var(--pnh-surface);
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+  .ops nav {
+    display: none;
+  }
+  .ops-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ops-cards button {
+    padding: 12px;
+  }
+  .ops-cards strong {
+    font-size: 1.15rem;
+  }
+  .ops article {
+    grid-template-columns: 1fr;
+  }
+}

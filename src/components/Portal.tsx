@@ -19,6 +19,7 @@ import { Rates } from './Rates';
 import { AvailabilityView } from './AvailabilityView';
 import './portal.css';
 import { Profile, Bank, type Account } from './Account';
+import { StatusPill } from '../ui';
 
 const sections = [
   ['profile', 'پروفایل', UserRound, 'عکس و اطلاعات حرفه‌ای'],
@@ -248,8 +249,18 @@ function Records({
     return (
       <article key={a.id} className="record">
         <div>
-          <b>{clients ? labels[a.type] : a.clientName || 'مراجع'}</b> ·{' '}
-          {statusText[a.status]}
+          <b>{clients ? labels[a.type] : a.clientName || 'مراجع'}</b>{' '}
+          <StatusPill
+            tone={
+              a.status === 'completed'
+                ? 'success'
+                : a.status === 'canceled'
+                  ? 'cancelled'
+                  : a.status
+            }
+          >
+            {statusText[a.status]}
+          </StatusPill>
           <p>
             {a.date}، ساعت {a.time} · {fa(a.durationMinutes)} دقیقه{' '}
             {!clients && labels[a.type]} {a.officeName}
