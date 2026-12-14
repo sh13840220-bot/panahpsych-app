@@ -1,26 +1,31 @@
+/* ==========================================================================
+   PANAH Therapist & Owner Portal Stylesheet
+   Uses --pnh-* semantic tokens and logical RTL properties.
+   ========================================================================== */
+
 .portal {
-  --paper: var(--bg-secondary);
-  --line: var(--divider);
-  --green: var(--color-primary-dark);
-  width: min(1080px, 92%);
-  margin: 0 auto 50px;
-  color: var(--text-primary);
+  --paper: var(--pnh-surface);
+  --line: var(--pnh-border);
+  --green: var(--pnh-primary-strong);
+  width: min(1120px, calc(100% - 28px));
+  margin: 0 auto 56px;
+  color: var(--pnh-text);
 }
-.light-theme .portal {
-  --paper: var(--bg-card);
-}
+
 .portal button:not(:disabled),
 .portal summary {
   cursor: pointer;
 }
-.portal button:focus-visible,
-.portal summary:focus-visible {
-  outline: 3px solid var(--green);
-  outline-offset: 3px;
+
+.portal :is(button, summary, input, select, textarea):focus-visible {
+  outline: var(--pnh-focus-width) solid var(--pnh-primary-strong);
+  outline-offset: var(--pnh-focus-offset);
 }
+
 .portal main:focus {
   outline: none;
 }
+
 .bar,
 .bar button,
 .heading,
@@ -34,34 +39,61 @@
   align-items: center;
   gap: 12px;
 }
+
 .portal .bar {
-  padding: 18px 0;
-  border-bottom: 1px solid var(--line);
-  gap: 22px;
+  padding: 14px 18px;
+  margin-top: 14px;
+  border-radius: var(--pnh-radius-lg);
+  border: 1px solid var(--pnh-border);
+  background: var(--pnh-glass-bg);
+  backdrop-filter: blur(var(--pnh-glass-blur));
+  -webkit-backdrop-filter: blur(var(--pnh-glass-blur));
+  box-shadow: var(--pnh-shadow-sm);
+  gap: 14px;
 }
+
 .bar button,
 .heading button {
   min-height: 44px;
   gap: 8px;
+  padding: 0 14px;
+  border-radius: var(--pnh-radius-pill);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pnh-text);
+  transition: background-color var(--pnh-duration-fast) var(--pnh-ease),
+              border-color var(--pnh-duration-fast) var(--pnh-ease);
 }
+
+.bar button:hover:not(.brand),
+.heading button:hover {
+  background: var(--pnh-surface-muted);
+}
+
 .bar .brand {
-  margin-left: auto;
+  margin-inline-end: auto;
   font-weight: 800;
-  font-size: 18px;
-  gap: 14px;
+  font-size: 17px;
+  gap: 12px;
+  padding-inline: 4px;
 }
+
 .brand img {
   width: 32px;
-  height: 49px;
+  height: 46px;
   object-fit: contain;
 }
+
 .bar .switch {
   width: 44px;
+  height: 44px;
+  padding: 0;
   justify-content: center;
   border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--paper);
+  border: 1px solid var(--pnh-border);
+  background: var(--pnh-surface);
 }
+
 .welcome,
 .heading,
 .record,
@@ -69,172 +101,239 @@
   justify-content: space-between;
   flex-wrap: wrap;
 }
+
 .welcome {
-  margin: clamp(36px, 8vh, 92px) 0 32px;
+  margin: clamp(28px, 6vh, 56px) 0 28px;
+  padding: 22px 26px;
+  border-radius: var(--pnh-radius-lg);
+  border: 1px solid var(--pnh-border);
+  background: var(--pnh-surface);
+  box-shadow: var(--pnh-shadow-sm);
 }
+
 .portal h1,
 .tiles strong {
-  font-family: AbarMid, AbarLow, sans-serif;
+  font-family: var(--pnh-font-display);
   font-weight: 800;
 }
+
 .portal h1 {
-  font-size: clamp(24px, 3vw, 34px);
+  font-size: clamp(22px, 3vw, 32px);
   overflow-wrap: anywhere;
 }
+
 .welcome time,
 .tiles small,
 .sheet p,
 .sheet dt {
-  color: var(--text-secondary);
+  color: var(--pnh-text-muted);
 }
+
 .tiles,
 .fields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 16px;
 }
+
 .tiles button,
 .sheet {
-  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
-  border-radius: 24px;
-  background: var(--paper);
+  border: 1px solid var(--pnh-border);
+  border-radius: var(--pnh-radius-lg);
+  background: var(--pnh-surface);
+  box-shadow: var(--pnh-shadow-sm);
 }
+
 .tiles button {
   position: relative;
   display: flex;
   align-items: flex-start;
   flex-direction: column;
-  padding: 26px;
-  text-align: right;
-  transition:
-    background 0.2s,
-    border-color 0.2s;
+  padding: 24px;
+  text-align: start;
+  transition: background-color var(--pnh-duration-fast) var(--pnh-ease),
+              border-color var(--pnh-duration-fast) var(--pnh-ease),
+              box-shadow var(--pnh-duration-fast) var(--pnh-ease);
 }
+
 .tiles button:enabled:hover {
-  border-color: var(--green);
-  background: color-mix(in srgb, var(--paper) 91%, var(--green));
+  border-color: var(--pnh-primary-strong);
+  box-shadow: var(--pnh-shadow-md);
 }
+
 .emblem {
   display: grid;
   place-items: center;
-  width: 62px;
-  height: 62px;
-  border-radius: 21px;
-  color: var(--green);
-  background: color-mix(in srgb, var(--color-primary) 19%, transparent);
-  margin-bottom: 26px;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--pnh-radius-md);
+  color: var(--pnh-primary-text);
+  background: var(--pnh-surface-muted);
+  border: 1px solid var(--pnh-border);
+  margin-bottom: 20px;
 }
+
 .tiles button:nth-child(2) .emblem,
 .tiles button:last-child .emblem {
-  background: color-mix(in srgb, var(--color-accent) 17%, transparent);
-  color: var(--color-accent-light);
+  background: var(--pnh-warning-bg);
+  color: var(--pnh-accent-strong);
+  border-color: var(--pnh-warning-border);
 }
-.light-theme .tiles button .emblem {
-  color: var(--color-primary-dark);
-}
-.light-theme .tiles button:is(:nth-child(2), :last-child) .emblem {
-  color: var(--color-accent);
-}
+
 .tiles strong {
-  font-size: 22px;
+  font-size: 20px;
+  color: var(--pnh-text);
 }
+
 .tiles small {
-  font-size: 15px;
+  font-size: 14px;
   margin-top: 4px;
+  line-height: 1.6;
 }
+
 .tiles .arrow {
   position: absolute;
-  left: 25px;
-  top: 28px;
-  color: var(--green);
+  inset-inline-end: 22px;
+  top: 24px;
+  color: var(--pnh-primary-text);
 }
+
 .tiles button:disabled {
   background: transparent;
-  border: 1px dashed var(--line);
-  color: var(--text-secondary);
+  border: 1px dashed var(--pnh-border);
+  box-shadow: none;
+  color: var(--pnh-text-muted);
 }
+
 .tiles button:disabled .emblem {
   color: inherit;
-  background: color-mix(in srgb, var(--line) 30%, transparent);
+  background: var(--pnh-surface-muted);
+  opacity: 0.65;
 }
+
 .tiles button:disabled small {
-  border-radius: 50px;
-  background: var(--bg-card-2);
-  padding: 1px 12px;
-  font-size: 14px;
+  border-radius: var(--pnh-radius-pill);
+  background: var(--pnh-surface-muted);
+  padding: 2px 12px;
+  font-size: 12.5px;
+  margin-top: 8px;
 }
+
 .heading {
-  margin: 36px 0 24px;
+  margin: 28px 0 20px;
 }
+
+.heading button {
+  border: 1px solid var(--pnh-border);
+  background: var(--pnh-surface);
+}
+
 .sheet {
-  padding: clamp(18px, 4vw, 36px);
-  max-width: 900px;
+  padding: clamp(18px, 3.5vw, 34px);
+  max-width: 920px;
   margin: auto;
 }
+
 .sheet h2 {
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 800;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
+  color: var(--pnh-text);
 }
+
 .sheet dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 22px;
+  gap: 18px;
 }
+
 .sheet dd {
-  text-align: right;
+  text-align: start;
   overflow-wrap: anywhere;
-  font-weight: bold;
+  font-weight: 700;
 }
+
 .fields,
 .filters,
 .modes {
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
+
 .sheet input,
 .sheet button,
 .modes button {
   min-height: 46px;
   padding: 9px 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border: 1px solid var(--pnh-border);
+  border-radius: var(--pnh-radius-md);
+  font-size: 14px;
+  font-weight: 600;
 }
+
 .sheet input {
-  background: var(--bg-main);
+  background: var(--pnh-surface-elevated);
+  color: var(--pnh-text);
   max-width: 100%;
   min-width: 0;
 }
+
 .fields input {
   display: block;
   width: 100%;
   margin-top: 8px;
 }
+
 .sheet .primary,
 .modes [aria-pressed='true'] {
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-text);
-  font-weight: bold;
+  background: var(--pnh-btn-bg);
+  color: var(--pnh-btn-text);
+  border-color: transparent;
+  font-weight: 700;
 }
+
+.modes button {
+  background: var(--pnh-surface);
+  color: var(--pnh-text);
+}
+
 .sheet p {
-  margin: 10px 0;
+  margin: 8px 0;
 }
+
 .record,
 .sheet details {
-  border-top: 1px solid var(--line);
-  padding: 18px 0;
+  border-top: 1px solid var(--pnh-divider);
+  padding: 16px 0;
 }
+
+.record b {
+  color: var(--pnh-text);
+  font-size: 15.5px;
+}
+
 .actions {
   flex-wrap: wrap;
 }
-.portal .vp {
-  --ink: var(--text-primary);
-  --surface: var(--paper);
-  --field: var(--bg-main);
-  --muted: var(--text-secondary);
-  --line: var(--divider);
-  --active: var(--btn-primary-bg);
-  --on-active: var(--btn-primary-text);
+
+.actions button {
+  background: var(--pnh-surface-elevated);
+  border-radius: var(--pnh-radius-pill);
 }
+
+.actions button:hover {
+  border-color: var(--pnh-primary-strong);
+}
+
+.portal .vp {
+  --ink: var(--pnh-text);
+  --surface: var(--pnh-surface);
+  --field: var(--pnh-surface-elevated);
+  --muted: var(--pnh-text-muted);
+  --line: var(--pnh-border);
+  --active: var(--pnh-btn-bg);
+  --on-active: var(--pnh-btn-text);
+}
+
 @media (max-width: 780px) {
   .tiles,
   .fields {
@@ -243,48 +342,49 @@
   }
   .tiles button {
     padding: 18px 14px;
-    border-radius: 19px;
+    border-radius: var(--pnh-radius-md);
   }
   .tiles strong {
-    font-size: 18px;
+    font-size: 17px;
   }
   .tiles small {
-    font-size: 13px;
+    font-size: 12.5px;
   }
   .tiles .arrow {
-    left: 12px;
-    top: 20px;
+    inset-inline-end: 12px;
+    top: 18px;
     width: 17px;
   }
   .emblem {
-    width: 48px;
-    height: 48px;
-    border-radius: 16px;
-    margin-bottom: 16px;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    margin-bottom: 14px;
   }
   .emblem svg {
-    width: 26px;
+    width: 24px;
   }
   .portal .bar {
-    gap: 14px;
-    padding: 12px 0;
+    gap: 10px;
+    padding: 10px 14px;
   }
   .bar .brand {
-    font-size: 16px;
-    gap: 9px;
+    font-size: 15px;
+    gap: 8px;
   }
   .brand img {
     width: 26px;
-    height: 40px;
+    height: 38px;
   }
   .welcome {
-    margin: 26px 0 20px;
-    gap: 4px;
+    margin: 20px 0 18px;
+    padding: 18px;
+    gap: 6px;
     align-items: flex-start;
     flex-direction: column;
   }
   .welcome time {
-    font-size: 14px;
+    font-size: 13.5px;
   }
   .sheet dl {
     grid-template-columns: 1fr;
@@ -295,10 +395,16 @@
   }
   .modes button {
     flex: 1;
-    padding: 8px 4px;
-    font-size: 14px;
+    padding: 8px 6px;
+    font-size: 13.5px;
   }
   .filters input {
     width: 100%;
+  }
+}
+
+@media (max-width: 460px) {
+  .tiles {
+    grid-template-columns: 1fr;
   }
 }

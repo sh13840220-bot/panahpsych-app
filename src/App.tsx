@@ -10,6 +10,7 @@ import type { Appointment, AppointmentStatus } from './types';
 import { Portal } from './components/Portal';
 import { OnlineSessionModal } from './components/OnlineSessionModal';
 import { AppointmentNotesModal } from './components/AppointmentNotesModal';
+import { Alert, Button, Card, Container, Field, Input } from './ui';
 export default function App() {
   const [pendingUser, setPendingUser] = useState<string | null>(null);
   const [savingPassword, setSavingPassword] = useState(false);
@@ -214,23 +215,45 @@ export default function App() {
 
   if (pendingUser && !loading && !accessDenied) {
     return (
-      <main dir="rtl" className="min-h-screen grid place-items-center bg-[#47443E] p-5 text-[#373932]">
-        <form onSubmit={changePassword} className="w-full max-w-md rounded-3xl bg-[#F8F5EF] p-7 space-y-5">
-          <h1 className="text-xl font-bold">تغییر رمز اولیه</h1>
-          <p>برای ورود به پنل پناه، رمز شخصی خود را با حداقل ۱۰ کاراکتر انتخاب کنید.</p>
-          {['password', 'repeat'].map(field => (
-            <label key={field} className="block">
-              {field === 'password' ? 'رمز جدید' : 'تکرار رمز جدید'}
-              <input className="mt-2 block w-full rounded-xl border bg-white p-3" dir="ltr"
-                type="password" autoComplete="new-password" name={field} required minLength={10} />
-            </label>
-          ))}
-          {passwordError && <p role="alert" className="text-red-800">{passwordError}</p>}
-          <button type="submit" disabled={savingPassword} className="w-full rounded-xl bg-[#405542] text-white py-3">
-            {savingPassword ? 'در حال ثبت…' : 'ذخیره رمز و ورود به پنل'}
-          </button>
-          <button type="button" disabled={savingPassword} onClick={handleLogout}>خروج از حساب</button>
-        </form>
+      <main dir="rtl" className="min-h-screen grid place-items-center bg-[var(--pnh-bg)] text-[var(--pnh-text)] p-5">
+        <Container size="sm">
+          <Card variant="surface" padding="lg" className="max-w-md mx-auto">
+            <form onSubmit={changePassword} className="space-y-5">
+              <div className="space-y-2 text-start">
+                <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--pnh-text)]">تغییر رمز اولیه</h1>
+                <p className="text-sm text-[var(--pnh-text-muted)] leading-relaxed">
+                  برای ورود به پنل پناه، رمز شخصی خود را با حداقل ۱۰ کاراکتر انتخاب کنید.
+                </p>
+              </div>
+              {['password', 'repeat'].map((field) => (
+                <Field
+                  key={field}
+                  label={field === 'password' ? 'رمز جدید' : 'تکرار رمز جدید'}
+                  htmlFor={`init-${field}`}
+                >
+                  <Input
+                    id={`init-${field}`}
+                    dir="ltr"
+                    type="password"
+                    autoComplete="new-password"
+                    name={field}
+                    required
+                    minLength={10}
+                  />
+                </Field>
+              ))}
+              {passwordError && <Alert tone="error">{passwordError}</Alert>}
+              <div className="space-y-2.5 pt-1">
+                <Button type="submit" fullWidth size="lg" loading={savingPassword}>
+                  {savingPassword ? 'در حال ثبت…' : 'ذخیره رمز و ورود به پنل'}
+                </Button>
+                <Button type="button" variant="ghost" fullWidth size="md" disabled={savingPassword} onClick={handleLogout}>
+                  خروج از حساب
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </Container>
       </main>
     );
   }
@@ -240,37 +263,38 @@ export default function App() {
       <div
         dir="rtl"
         role="alert"
-        className="min-h-screen bg-[#47443E] text-[#F8F5EF] flex items-center justify-center font-['AbarLow','AbarMid',sans-serif] p-8 text-center"
+        className="min-h-screen bg-[var(--pnh-bg)] text-[var(--pnh-text)] flex items-center justify-center p-6 text-center"
       >
-        <div className="w-full max-w-md rounded-3xl border border-[#A3B69A]/30 bg-[#F8F5EF]/10 p-8 shadow-2xl backdrop-blur-xl">
-          <h1 className="mb-3 text-2xl font-bold">ورود شما به این بخش مجاز نیست!</h1>
-          <p className="text-sm leading-7 text-[#F8F5EF]/80">
+        <Card variant="glass" padding="lg" className="w-full max-w-md space-y-3">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--pnh-text)]">
+            ورود شما به این بخش مجاز نیست!
+          </h1>
+          <p className="text-sm leading-7 text-[var(--pnh-text-muted)]">
             به صفحه اصلی هدایت می‌شوید...
           </p>
-        </div>
+        </Card>
       </div>
     );
   }
 
   if (loading) {
     return (
-      <div dir="rtl" className="min-h-screen bg-[#47443E] text-[#F8F5EF] flex items-center justify-center font-['AbarLow','AbarMid',sans-serif] p-8 text-center text-sm">
+      <div
+        dir="rtl"
+        className="min-h-screen bg-[var(--pnh-bg)] text-[var(--pnh-text)] flex items-center justify-center p-6 text-center text-sm"
+      >
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-3 border-[#A3B69A] border-t-transparent rounded-full animate-spin" />
-          <span>در حال بارگذاری پنل...</span>
+          <div className="w-8 h-8 border-3 border-[var(--pnh-primary-strong)] border-t-transparent rounded-full animate-spin" />
+          <span className="text-[var(--pnh-text-muted)] font-medium">در حال بارگذاری پنل...</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div 
-      dir="rtl" 
-      className={`min-h-screen font-['AbarLow','AbarMid',sans-serif] flex flex-col relative overflow-x-hidden transition-colors duration-300 ${
-        theme === 'light' 
-          ? 'bg-[#E2E4DD] text-[#20301E]' 
-          : 'bg-[#47443E] text-[#F8F5EF]'
-      }`}
+    <div
+      dir="rtl"
+      className="min-h-screen bg-[var(--pnh-bg)] text-[var(--pnh-text)] flex flex-col relative overflow-x-hidden transition-colors duration-300"
     >
       <Portal onComplete={setComplete} client={supabase} name={userName} email={email} theme={theme} toggle={handleToggleTheme}
         logout={handleLogout} appointments={appointments} ready={ready} message={scheduleMessage}

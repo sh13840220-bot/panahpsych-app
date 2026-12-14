@@ -8,6 +8,7 @@ export interface ModalProps {
   onClose: () => void;
   title: React.ReactNode;
   description?: React.ReactNode;
+  closeLabel?: string;
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg';
   sheetOnMobile?: boolean;
@@ -25,6 +26,7 @@ export function Modal({
   onClose,
   title,
   description,
+  closeLabel = 'Close',
   children,
   size = 'md',
   sheetOnMobile = false,
@@ -103,7 +105,7 @@ export function Modal({
               <p className="mt-1 text-sm text-[var(--pnh-text-muted)]">{description}</p>
             )}
           </div>
-          <IconButton label="بستن" variant="ghost" size="sm" onClick={onClose}>
+          <IconButton label={closeLabel} variant="ghost" size="sm" onClick={onClose}>
             <X className="w-5 h-5" aria-hidden="true" />
           </IconButton>
         </div>

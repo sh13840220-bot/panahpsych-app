@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CalendarDays, Moon, Sun } from 'lucide-react';
 import '../index.css';
 import fixtures from './fixtures.json';
+import { Portal } from '../components/Portal';
+import { Operations } from '../components/Operations';
+import { createPreviewSupabaseClient, previewAppointments } from './stubClient';
 import {
   Alert,
   Avatar,
@@ -23,6 +26,9 @@ import {
 function AppPreview() {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [tab, setTab] = useState<'kit' | 'portal' | 'owner'>('kit');
+  const stubClient = useMemo(() => createPreviewSupabaseClient(), []);
+  const [appointments, setAppointments] = useState(previewAppointments);
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
     document.documentElement.classList.toggle('light-theme', theme === 'light');
@@ -93,10 +99,29 @@ function AppPreview() {
               />
             </Card>
           </div>
+        ) : tab === 'portal' ? (
+          <Portal
+            client={stubClient}
+            name={fixtures.sampleTherapist.name}
+            email="preview@panahpsych.ir"
+            theme={theme}
+            toggle={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            logout={() => {}}
+            appointments={appointments}
+            ready={true}
+            onComplete={() => {}}
+            message={message}
+            dismiss={() => setMessage('')}
+            notes={(a) => setMessage(a.clientName || '')}
+            start={(a) => setMessage(a.clientName || '')}
+            update={(id, status) =>
+              setAppointments((prev) =>
+                prev.map((item) => (item.id === id ? { ...item, status } : item)),
+              )
+            }
+          />
         ) : (
-          <Card variant="glass" padding="lg" className="text-center">
-            <p className="text-sm text-[var(--pnh-text-muted)]">{fixtures.gallerySubtitle}</p>
-          </Card>
+          <Operations client={stubClient} />
         )}
       </Container>
     </div>

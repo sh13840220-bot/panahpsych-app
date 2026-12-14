@@ -2,6 +2,7 @@ import React, { useId } from 'react';
 import { cn } from './cn';
 
 export interface FieldProps {
+  key?: React.Key;
   label?: React.ReactNode;
   htmlFor?: string;
   hint?: React.ReactNode;
