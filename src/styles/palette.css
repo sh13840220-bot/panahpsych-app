@@ -1,0 +1,181 @@
+/* ==========================================================================
+   PANAH App — Color Palette (Dark default, .light-theme for Light)
+   Existing brand hex values are preserved verbatim; derived accessible &
+   muted state variables are appended without altering existing tokens.
+   ========================================================================== */
+
+@layer base {
+  :root {
+    --bg-main: #47443E;
+    --bg-secondary: #514E47;
+    --bg-light: #514E47;
+    --bg-card: #68635B;
+    --bg-card-2: #514E47;
+
+    --color-primary: #A3B69A;
+    --color-primary-light: #B8C7B0;
+    --color-primary-dark: #A3B69A;
+
+    --color-accent-dark: #916F55;
+    --color-accent: #B69472;
+    --color-accent-light: #C8A98A;
+
+    --text-primary: #F8F5EF;
+    --text-secondary: #D8D2C8;
+    --text-muted: #B7B1A7;
+
+    --border-glass: #716C64;
+
+    --header-bg: #47443E;
+    --header-border: #716C64;
+
+    --menu-bg: #514E47;
+    --divider: #716C64;
+    --icon-bg: #514E47;
+
+    --toggle-border: #716C64;
+
+    --btn-primary-bg: #A3B69A;
+    --btn-primary-text: #47443E;
+
+    /* Derived WCAG AA Accessible Text & Muted State Tokens (Dark) */
+    --text-muted-strong: #EBE6DE;
+    --primary-text-accessible: #D3DDD0;
+    --accent-strong: #E8CEAE;
+    --btn-primary-text-accessible: #20301E;
+
+    --state-success: #CBE0C5;
+    --state-success-bg: #3E4A3C;
+    --state-success-border: #7D8B70;
+
+    --state-warning: #E8CEAE;
+    --state-warning-bg: #53483B;
+    --state-warning-border: #9B8056;
+
+    --state-error: #F0C2BE;
+    --state-error-bg: #5A3E3C;
+    --state-error-border: #9E6E6A;
+
+    --state-info: #C7DCE0;
+    --state-info-bg: #3E4B4E;
+    --state-info-border: #7A9397;
+
+    /* Specialty / Badge */
+    --specialty-tag-bg: #514E47;
+    --specialty-tag-text: #D3DDD0;
+    --specialty-tag-border: #A3B69A;
+
+    --badge-medical-council-bg: #514E47;
+    --badge-medical-council-text: #D3DDD0;
+    --badge-medical-council-border: #A3B69A;
+
+    --badge-inperson-bg: #514E47;
+    --badge-inperson-text: #D3DDD0;
+    --badge-inperson-border: #A3B69A;
+
+    --badge-online-bg: #514E47;
+    --badge-online-text: #E3E9DF;
+    --badge-online-border: #B8C7B0;
+
+    /* Appointment Status */
+    --status-confirmed-bg: #514E47;
+    --status-confirmed-text: #D3DDD0;
+    --status-confirmed-border: #A3B69A;
+
+    --status-pending-bg: #514E47;
+    --status-pending-text: #C8A98A;
+    --status-pending-border: #B69472;
+
+    --status-cancelled-bg: #514E47;
+    --status-cancelled-text: #B7B1A7;
+    --status-cancelled-border: #716C64;
+  }
+
+  .light-theme {
+    --bg-main: #E2E4DD;
+    --bg-secondary: #D7DCD4;
+    --bg-light: #ECEEE9;
+    --bg-card: #F3F4F0;
+    --bg-card-2: #DDE1DA;
+
+    --color-primary: #7D8B70;
+    --color-primary-dark: #20301E;
+    --color-primary-light: #B6C1AB;
+    --color-primary-very-light: #D3DCD0;
+
+    --color-accent-dark: #7F634A;
+    --color-accent: #7F634A;
+    --color-accent-light: #9B8056;
+    --color-accent-very-light: #B8A58E;
+
+    --text-primary: #20301E;
+    --text-secondary: #4E554C;
+    --text-muted: #737970;
+
+    --border-glass: #C5CBC3;
+
+    --header-bg: #E2E4DD;
+    --header-border: #C5CBC3;
+
+    --menu-bg: #E2E4DD;
+    --divider: #C5CBC3;
+    --icon-bg: #DDE1DA;
+
+    --toggle-border: #C5CBC3;
+
+    --btn-primary-bg: #20301E;
+    --btn-primary-text: #F3F4F0;
+
+    /* Derived WCAG AA Accessible Text & Muted State Tokens (Light) */
+    --text-muted-strong: #4E554C;
+    --primary-text-accessible: #4F5B45;
+    --accent-strong: #6A523C;
+    --btn-primary-text-accessible: #F3F4F0;
+
+    --state-success: #2D5A3C;
+    --state-success-bg: #E3ECE2;
+    --state-success-border: #7D8B70;
+
+    --state-warning: #745329;
+    --state-warning-bg: #EFE7DB;
+    --state-warning-border: #9B8056;
+
+    --state-error: #8C3B35;
+    --state-error-bg: #F3E5E3;
+    --state-error-border: #B57B75;
+
+    --state-info: #3D5558;
+    --state-info-bg: #E2EAEB;
+    --state-info-border: #7B9497;
+
+    /* Specialty / Badge */
+    --specialty-tag-bg: #DDE1DA;
+    --specialty-tag-text: #20301E;
+    --specialty-tag-border: #C5CBC3;
+
+    --badge-medical-council-bg: #DDE1DA;
+    --badge-medical-council-text: #20301E;
+    --badge-medical-council-border: #7D8B70;
+
+    --badge-inperson-bg: #DDE1DA;
+    --badge-inperson-text: #20301E;
+    --badge-inperson-border: #7D8B70;
+
+    --badge-online-bg: #D3DCD0;
+    --badge-online-text: #20301E;
+    --badge-online-border: #7D8B70;
+
+    /* Appointment Status */
+    --status-confirmed-bg: #D3DCD0;
+    --status-confirmed-text: #20301E;
+    --status-confirmed-border: #7D8B70;
+
+    --status-pending-bg: #B8A58E;
+    --status-pending-text: #20301E;
+    --status-pending-border: #7F634A;
+
+    --status-cancelled-bg: #DDE1DA;
+    --status-cancelled-text: #4E554C;
+    --status-cancelled-border: #C5CBC3;
+  }
+}
