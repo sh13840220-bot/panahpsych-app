@@ -9,7 +9,7 @@
 - [x] Milestone 5: Redesigned `App.tsx`, `Owner.tsx`, `Portal.tsx` (`StatusPill`), `portal.css`, `operations.css`, `visit-planner.css`, `account.css`, `OnlineSessionModal.tsx` (`aria-modal`, Escape), `AppointmentNotesModal.tsx`, `ui/Card.tsx`, `ui/Form.tsx`, `ui/Modal.tsx`, and wired `Portal` & `Operations` into `src/preview/main.tsx`. Verified `npm run lint` (PASS), `npm run build` (PASS, `dist/` clean), `persian_diff.mjs` (`941/941 IDENTICAL`).
 
 ## Pending
-- [ ] Milestone 7–8: Final lint, build, Persian string diff, browser verification, and report.
+- [x] Milestone 7–8: Final `npm run lint` (PASS), `npm run build` (PASS, `dist/` clean), `persian_diff.mjs` (`941/941 IDENTICAL`), browser verification (`:3001` & `:3001/preview.html` across desktop/tablet/mobile & dark/light modes), and progress sync completed. Live backend auth/DB mutations intentionally excluded for production safety.
 
 ## Modified Files
 - `src/styles/palette.css`, `src/styles/tokens.css`, `src/index.css`
