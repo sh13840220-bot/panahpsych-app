@@ -105,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
                 
                 {item.badge !== undefined && (
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-[#B69472] text-[#F8F5EF] font-medium shadow-2xs">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--pnh-accent)] text-[var(--pnh-btn-text)] font-medium shadow-2xs">
                     {item.badge}
                   </span>
                 )}

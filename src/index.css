@@ -447,6 +447,14 @@ footer.footer-short {
   color: #20301E !important;
 }
 
+/* Prevent same-color or low-contrast text on forced dark accent buttons in Light Mode */
+.light-theme button[class*="bg-[#B69472]"],
+.light-theme a[class*="bg-[#B69472]"],
+.light-theme button[class*="bg-[#b69472]"],
+.light-theme a[class*="bg-[#b69472]"] {
+  color: #F3F4F0 !important;
+}
+
 /* Border Colors */
 .light-theme [class*="border-[#A3B69A]"],
 .light-theme [class*="border-[#a3b69a]"] {

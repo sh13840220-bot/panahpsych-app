@@ -218,7 +218,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   <button
                     type="button"
                     onClick={handleRemoveImage}
-                    className="px-2.5 py-1 rounded-xl bg-[#B69472]/20 hover:bg-[#B69472]/30 border border-[#B69472]/30 text-[11px] text-[#D8D2C8] flex items-center gap-1 cursor-pointer transition-colors"
+                    className="px-2.5 py-1 rounded-xl bg-[var(--pnh-warning-bg)] hover:opacity-90 border border-[var(--pnh-warning-border)] text-[11px] text-[var(--pnh-warning)] flex items-center gap-1 cursor-pointer transition-colors"
                     title="حذف تصویر"
                   >
                     <Trash2 className="w-3 h-3" />
