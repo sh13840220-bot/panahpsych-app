@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft,Bug } from 'lucide-react';
+import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft,Bug,MessagesSquare,Send } from 'lucide-react';
 import { Admin } from './Account';
 import { Alert, Button, Field, Modal, Textarea } from '../ui';
 import './operations.css';
@@ -10,7 +10,7 @@ const sections = [
  ['income','گزارش مالی',ChartColumn],['bank','تغییر شبا',Landmark],['clients','مراجعین',Users],
  ['team','درمانگران',UserRoundCheck],['visits','نوبت‌ها',CalendarDays],['rates','تعرفه‌ها',Receipt],
  ['offices','مطب‌ها',MapPin],['contracts','قراردادها',FileSignature],['tests','آزمون‌ها',BookOpen],
- ['bugs','گزارش باگ‌ها',Bug],['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
+ ['tickets','تیکت‌ها',MessagesSquare],['bugs','گزارش باگ‌ها',Bug],['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
 ] as const;
 const labels:Record<string,string>={
  paused:'رزرو متوقف', 'clients/paused':'توقف رزرو مراجع','clients/resume':'بازگشایی رزرو مراجع',active:'فعال', inactive:'غیرفعال',waiting:'منتظر پرداخت',confirmed:'قطعی',review:'بررسی رسید',late:'پرداخت دیرهنگام',
@@ -25,12 +25,15 @@ const labels:Record<string,string>={
  in_progress:'در حال بررسی',resolved:'رفع شده',dismissed:'رد شده',
  ui:'ظاهر و رابط کاربری',booking:'رزرو نوبت',payment:'پرداخت',account:'ورود و حساب کاربری',performance:'کندی یا خطای فنی',other:'سایر موارد',
  landing:'سایت اصلی',app:'پنل درمانگران',contract:'پورتال قرارداد',
- 'bugs/in_progress':'شروع بررسی باگ','bugs/resolved':'رفع باگ','bugs/dismissed':'رد گزارش باگ','bugs/open':'بازگشایی گزارش باگ'
+ 'bugs/in_progress':'شروع بررسی باگ','bugs/resolved':'رفع باگ','bugs/dismissed':'رد گزارش باگ','bugs/open':'بازگشایی گزارش باگ',
+ answered:'پاسخ داده شده',general:'پشتیبانی عمومی',technical:'مشکل فنی',
+ 'tickets/reply':'پاسخ به تیکت','tickets/closed':'بستن تیکت','tickets/open':'بازگشایی تیکت'
 };
 const filters:Record<string,string[]>={
  payments:['attention','review','confirmed','waiting','late','expired','cancelled','rejected'],
  gateways:['manual','confirmed','unverified'],clients:['booked','registered','paused'],team:['active','inactive'],
  visits:['open','booked','held','closed','expired'],contracts:['approved','pending'],
+ tickets:['open','answered','closed'],
  bugs:['open','in_progress','resolved','dismissed']
 };
 type Row={id:string;title:string;detail?:string;ref?:string;stamp?:string;visit?:string;state:string;amount?:number};
@@ -52,6 +55,11 @@ export function Operations({client}:{client:SupabaseClient}){
  const [pendingAct,setPendingAct]=useState<{op:string;item:string;expected:string;value:string;question:string}|null>(null);
  const [actReason,setActReason]=useState('');
  const [actError,setActError]=useState('');
+ const [activeTicket,setActiveTicket]=useState<Row|null>(null);
+ const [ticketMsgs,setTicketMsgs]=useState<{id:string;sender_role:string;body:string;created_at:string}[]>([]);
+ const [ticketLoading,setTicketLoading]=useState(false);
+ const [ticketReply,setTicketReply]=useState('');
+ const [ticketError,setTicketError]=useState('');
  const dates=!['bank','team','rates','offices','site'].includes(area);
  function go(next:string,status=''){
    setArea(next);setPage(0);setTerm('');setState(status);setNotice('');setError('');setData(null);refresh(x=>x+1);
@@ -91,6 +99,29 @@ export function Operations({client}:{client:SupabaseClient}){
    }catch{setActError('تغییر ثبت نشد. ممکن است رکورد تغییر کرده یا نوبت فعالی وجود داشته باشد. فهرست را تازه کنید.')}
    finally{setBusy(false)}
  }
+ async function openTicket(r:Row){
+   setActiveTicket(r);setTicketMsgs([]);setTicketReply('');setTicketError('');setTicketLoading(true);
+   try{
+     const res=await client.rpc('panah_ticket_messages',{p_ticket_id:r.id});
+     if(res.error)throw Error();
+     setTicketMsgs(Array.isArray(res.data)?res.data:[]);
+   }catch{setTicketError('دریافت پیام‌های تیکت ممکن نشد.')}
+   finally{setTicketLoading(false)}
+ }
+ async function sendTicketReply(e:FormEvent){
+   e.preventDefault();
+   if(!activeTicket||!ticketReply.trim()||busy)return;
+   setBusy(true);setTicketError('');
+   try{
+     const res=await client.rpc('panah_ticket_reply',{p_ticket_id:activeTicket.id,p_body:ticketReply.trim()});
+     if(res.error)throw Error();
+     setTicketReply('');
+     const msgs=await client.rpc('panah_ticket_messages',{p_ticket_id:activeTicket.id});
+     if(!msgs.error&&Array.isArray(msgs.data))setTicketMsgs(msgs.data);
+     setNotice('پاسخ تیکت ارسال شد.');refresh(x=>x+1);
+   }catch{setTicketError('ارسال پاسخ انجام نشد. دوباره تلاش کنید.')}
+   finally{setBusy(false)}
+ }
  function actions(r:Row){
    const button=(label:string,next:string,extra='')=><button disabled={busy} onClick={()=>act(area==='payments'?'payment':area,r.id,r.state,next,
      label+' برای '+r.title+'؟ '+extra)}>{label}</button>;
@@ -99,6 +130,12 @@ export function Operations({client}:{client:SupabaseClient}){
    if(area==='team')return r.state==='active'?button('غیرفعال کردن','inactive','ورود و رزرو جدید متوقف می‌شود.'):button('فعال کردن','active');
    if(area==='visits'&&['open','closed'].includes(r.state))return r.state==='open'?button('بستن زمان','closed',date(r.stamp)):button('باز کردن زمان','open',date(r.stamp));
    if(area==='contracts'&&r.state==='pending')return button('ثبت تأیید قرارداد','approved','فقط پس از بررسی نسخه امضاشده. حساب جدید ساخته نمی‌شود.');
+   if(area==='tickets'){
+     return <>
+       <button disabled={busy} onClick={()=>void openTicket(r)}>مشاهده و پاسخ</button>
+       {r.state!=='closed'?button('بستن تیکت','closed'):button('بازگشایی تیکت','open')}
+     </>;
+   }
    if(area==='bugs'){
      return <>
        {r.state==='open'&&button('شروع بررسی','in_progress')}
@@ -124,7 +161,7 @@ export function Operations({client}:{client:SupabaseClient}){
  {notice&&<p role="status">{notice}</p>}
  {area==='bank'?<Admin client={client}/>:error?<p role="alert">{error}</p>:!data?<p role="status">در حال دریافت…</p>:area==='summary'?<>
  <h3>نیاز به رسیدگی · همه زمان‌ها</h3>
- <div className="ops-queue">{[['review','رسید و پرداخت دیرهنگام','payments','attention'],['bank','تغییر شبا','bank',''],['manual','پیگیری درگاه','gateways','manual'],['bugs','گزارش باگ باز','bugs','open']].map(([k,l,a,s])=><button key={k} onClick={()=>{setFrom('');setTo('');go(a,s)}}><b>{num(data[k])}</b>{l}<ArrowLeft size={15}/></button>)}</div>
+ <div className="ops-queue">{[['review','رسید و پرداخت دیرهنگام','payments','attention'],['bank','تغییر شبا','bank',''],['manual','پیگیری درگاه','gateways','manual'],['tickets','تیکت در انتظار پاسخ','tickets','open'],['bugs','گزارش باگ باز','bugs','open']].map(([k,l,a,s])=><button key={k} onClick={()=>{setFrom('');setTo('');go(a,s)}}><b>{num(data[k])}</b>{l}<ArrowLeft size={15}/></button>)}</div>
  <h3>عملکرد در بازه انتخابی</h3>
  <div className="ops-cards">{cards.map(([k,l,a,s])=><button key={k} onClick={()=>go(a,s)}><span>{l}</span><strong>{num(data[k])}</strong></button>)}</div>
  <p>مبالغ بر اساس تاریخ ثبت سفارش و نوبت‌ها بر اساس زمان جلسه، به وقت تهران محاسبه می‌شوند.</p>
@@ -179,6 +216,37 @@ export function Operations({client}:{client:SupabaseClient}){
        <Button type="submit" variant="primary" loading={busy}>تأیید و ثبت</Button>
      </div>
    </form>
+ </Modal>
+ <Modal
+   open={Boolean(activeTicket)}
+   onClose={()=>{if(!busy){setActiveTicket(null);setTicketError('')}}}
+   title={activeTicket?.title??''}
+   description={activeTicket?.detail}
+   closeLabel="بستن"
+   size="md"
+ >
+   {activeTicket&&<div className="space-y-4">
+     {ticketLoading?<p className="text-sm text-[var(--pnh-text-muted)]">در حال دریافت پیام‌ها…</p>:<div className="space-y-3 max-h-[45vh] overflow-y-auto pe-1">
+       {ticketMsgs.map(m=><div key={m.id} className={`p-3 rounded-[var(--pnh-radius-md)] border ${m.sender_role==='admin'?'bg-[var(--pnh-surface-elevated)] border-[var(--pnh-primary)]/40':'bg-[var(--pnh-surface)] border-[var(--pnh-border)]'}`}>
+         <div className="flex items-center justify-between gap-2 mb-1 text-xs">
+           <span className="font-bold text-[var(--pnh-text)]">{m.sender_role==='admin'?'پشتیبانی (شما)':'کاربر'}</span>
+           <span className="text-[var(--pnh-text-muted)]">{date(m.created_at)}</span>
+         </div>
+         <p className="text-sm text-[var(--pnh-text)] whitespace-pre-wrap">{m.body}</p>
+       </div>)}
+       {!ticketMsgs.length&&<p className="text-sm text-[var(--pnh-text-muted)]">پیامی یافت نشد.</p>}
+     </div>}
+     <form onSubmit={sendTicketReply} className="space-y-3 pt-2 border-t border-[var(--pnh-divider)]">
+       <Field label="پاسخ به کاربر" htmlFor="ops-ticket-reply">
+         <Textarea id="ops-ticket-reply" rows={3} maxLength={2000} required placeholder="پاسخ خود را بنویسید..." value={ticketReply} onChange={e=>setTicketReply(e.target.value)} disabled={busy}/>
+       </Field>
+       {ticketError&&<Alert tone="error">{ticketError}</Alert>}
+       <div className="flex justify-end gap-2">
+         <Button type="button" variant="ghost" onClick={()=>setActiveTicket(null)} disabled={busy}>بستن</Button>
+         <Button type="submit" variant="primary" loading={busy}><Send size={15}/> ارسال پاسخ</Button>
+       </div>
+     </form>
+   </div>}
  </Modal>
  </div>
 }
