@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft,Bug,MessagesSquare,Send } from 'lucide-react';
+import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft,Bug,MessagesSquare,Send,Bell } from 'lucide-react';
 import { Admin } from './Account';
 import { Alert, Button, Field, Modal, Textarea } from '../ui';
 import './operations.css';
@@ -10,7 +10,7 @@ const sections = [
  ['income','گزارش مالی',ChartColumn],['bank','تغییر شبا',Landmark],['clients','مراجعین',Users],
  ['team','درمانگران',UserRoundCheck],['visits','نوبت‌ها',CalendarDays],['rates','تعرفه‌ها',Receipt],
  ['offices','مطب‌ها',MapPin],['contracts','قراردادها',FileSignature],['tests','آزمون‌ها',BookOpen],
- ['tickets','تیکت‌ها',MessagesSquare],['bugs','گزارش باگ‌ها',Bug],['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
+ ['tickets','تیکت‌ها',MessagesSquare],['bugs','گزارش باگ‌ها',Bug],['push','اعلان‌های مرورگر',Bell],['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
 ] as const;
 const labels:Record<string,string>={
  paused:'رزرو متوقف', 'clients/paused':'توقف رزرو مراجع','clients/resume':'بازگشایی رزرو مراجع',active:'فعال', inactive:'غیرفعال',waiting:'منتظر پرداخت',confirmed:'قطعی',review:'بررسی رسید',late:'پرداخت دیرهنگام',
@@ -60,7 +60,7 @@ export function Operations({client}:{client:SupabaseClient}){
  const [ticketLoading,setTicketLoading]=useState(false);
  const [ticketReply,setTicketReply]=useState('');
  const [ticketError,setTicketError]=useState('');
- const dates=!['bank','team','rates','offices','site'].includes(area);
+ const dates=!['bank','team','rates','offices','site','push'].includes(area);
  function go(next:string,status=''){
    setArea(next);setPage(0);setTerm('');setState(status);setNotice('');setError('');setData(null);refresh(x=>x+1);
    document.querySelector('.ops')?.scrollIntoView({block:'start'});
@@ -72,6 +72,12 @@ export function Operations({client}:{client:SupabaseClient}){
    if(dates&&from&&to&&from>to){setError('تاریخ شروع بعد از پایان است.');return}
    const timer=setTimeout(async()=>{
      try{
+       if(area==='push'){
+         const res=await client.rpc('panah_push_stats');
+         if(res.error||!res.data)throw Error();
+         if(active)setData(res.data);
+         return;
+       }
        const res=await client.rpc('panah_ops',{area,term,filter_state:state,page_no:page,
          since_date:dates&&from||null,until_date:dates&&to||null});
        if(res.error||!res.data)throw Error();
@@ -154,7 +160,7 @@ export function Operations({client}:{client:SupabaseClient}){
  <label>از <input type="date" value={from} onChange={e=>{setFrom(e.target.value);setPage(0)}}/></label>
  <label>تا <input type="date" value={to} onChange={e=>{setTo(e.target.value);setPage(0)}}/></label>
  <button onClick={()=>{setFrom('');setTo('');setPage(0)}}>همه زمان‌ها</button></div>}
- {!['summary','bank','site','tests','income'].includes(area)&&<div className="ops-tools">
+ {!['summary','bank','site','tests','income','push'].includes(area)&&<div className="ops-tools">
  <input type="search" placeholder="جست‌وجوی نام یا کد…" aria-label="جست‌وجو" value={term} onChange={e=>{setTerm(e.target.value);setPage(0)}}/>
  {filters[area]&&<select aria-label="وضعیت" value={state} onChange={e=>{setState(e.target.value);setPage(0)}}><option value="">همه وضعیت‌ها</option>{filters[area].map(k=><option key={k} value={k}>{labels[k]}</option>)}</select>}
  </div>}
@@ -166,6 +172,15 @@ export function Operations({client}:{client:SupabaseClient}){
  <div className="ops-cards">{cards.map(([k,l,a,s])=><button key={k} onClick={()=>go(a,s)}><span>{l}</span><strong>{num(data[k])}</strong></button>)}</div>
  <p>مبالغ بر اساس تاریخ ثبت سفارش و نوبت‌ها بر اساس زمان جلسه، به وقت تهران محاسبه می‌شوند.</p>
  {!!data.trend?.length&&<><h3>آخرین روزهای دارای پرداخت قطعی</h3>{data.trend.map(t=><div className="ops-trend" key={t.day}><span>{new Date(t.day).toLocaleDateString('fa-IR')}</span><meter min={0} max={Math.max(...data.trend!.map(x=>x.total))} value={t.total}/><span>{num(t.n)} مورد · {num(t.total)} تومان</span></div>)}</>}
+ </>:area==='push'?<>
+ <p>آمار کاربران و درمانگرانی که اجازه دریافت اعلان مرورگر (Web Push) را فعال کرده‌اند.</p>
+ <div className="ops-cards">
+   <div><span>کل مشترکین فعال</span><strong>{num(data.total)}</strong></div>
+   <div><span>مراجعین</span><strong>{num(data.client)}</strong></div>
+   <div><span>درمانگران</span><strong>{num(data.therapist)}</strong></div>
+   <div><span>مهمان‌ها</span><strong>{num(data.guest)}</strong></div>
+ </div>
+ <p>برای ارسال نوتیفیکیشن انبوه، پس از تنظیم کلید VAPID در متغیرهای محیطی (<code>VITE_VAPID_PUBLIC_KEY</code> و <code>VAPID_PRIVATE_KEY</code>)، ارسال مستقیم از طریق Edge Function فعال می‌شود.</p>
  </>:area==='site'?<>
  <p>تغییرات در بازدید بعدی اعمال می‌شوند. نمایش درگاه به تنظیمات سرور هم وابسته است. لینک بلو را فقط وقتی ببندید که روش دیگری در دسترس است.</p>
  {texts.map(k=><form key={k} onSubmit={e=>{e.preventDefault();const v=String(new FormData(e.currentTarget).get('v')||'').trim();void act('site',k,String(data[k]),v,'انتشار تغییر «'+labels[k]+'» روی سایت؟')}}>

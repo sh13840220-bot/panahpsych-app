@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   ArrowLeft,
   ArrowRight,
+  Bell,
   BookOpen,
   Bug,
   CalendarCheck2,
@@ -21,6 +22,7 @@ import { AvailabilityView } from './AvailabilityView';
 import './portal.css';
 import { Profile, Bank, type Account } from './Account';
 import { BugReportModal } from './BugReportModal';
+import { enableTherapistWebPush, isPushSupported } from '../lib/webPush';
 import { StatusPill } from '../ui';
 
 const sections = [
@@ -64,6 +66,9 @@ export function Portal(props: Props) {
   const [attempt, retry] = useState(0);
   const [failed, setFailed] = useState(false);
   const [bugOpen, setBugOpen] = useState(false);
+  const [pushState, setPushState] = useState<'idle' | 'granted' | 'denied'>(() =>
+    isPushSupported() && Notification.permission === 'granted' ? 'granted' : 'idle',
+  );
   useEffect(() => {
     let active = true;
     setFailed(false);
@@ -221,14 +226,37 @@ export function Portal(props: Props) {
       </main>
       <footer className="mt-10 pt-4 border-t border-[var(--pnh-divider)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--pnh-text-muted)]">
         <span>پنل درمانگران پناه</span>
-        <button
-          type="button"
-          onClick={() => setBugOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--pnh-radius-pill)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] text-[var(--pnh-text)] hover:border-[var(--pnh-primary)] transition-colors cursor-pointer"
-        >
-          <Bug size={14} aria-hidden="true" />
-          <span>گزارش باگ</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isPushSupported() && (
+            <button
+              type="button"
+              disabled={pushState === 'granted'}
+              onClick={async () => {
+                const res = await enableTherapistWebPush(client);
+                if (res.ok) setPushState('granted');
+                else if (res.status === 'denied') setPushState('denied');
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--pnh-radius-pill)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] text-[var(--pnh-text)] hover:border-[var(--pnh-primary)] transition-colors cursor-pointer disabled:opacity-70"
+            >
+              <Bell size={14} aria-hidden="true" />
+              <span>
+                {pushState === 'granted'
+                  ? 'اعلان‌ها فعال است'
+                  : pushState === 'denied'
+                    ? 'اعلان مسدود شده'
+                    : 'فعال‌سازی اعلان‌ها'}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setBugOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--pnh-radius-pill)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] text-[var(--pnh-text)] hover:border-[var(--pnh-primary)] transition-colors cursor-pointer"
+          >
+            <Bug size={14} aria-hidden="true" />
+            <span>گزارش باگ</span>
+          </button>
+        </div>
       </footer>
       <BugReportModal
         client={client}
