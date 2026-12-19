@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Bug,
   CalendarCheck2,
   GraduationCap,
   LogOut,
@@ -19,6 +20,7 @@ import { Rates } from './Rates';
 import { AvailabilityView } from './AvailabilityView';
 import './portal.css';
 import { Profile, Bank, type Account } from './Account';
+import { BugReportModal } from './BugReportModal';
 import { StatusPill } from '../ui';
 
 const sections = [
@@ -61,6 +63,7 @@ export function Portal(props: Props) {
   const [account, setAccount] = useState<Account | null>(null);
   const [attempt, retry] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [bugOpen, setBugOpen] = useState(false);
   useEffect(() => {
     let active = true;
     setFailed(false);
@@ -216,6 +219,23 @@ export function Portal(props: Props) {
           </>
         )}
       </main>
+      <footer className="mt-10 pt-4 border-t border-[var(--pnh-divider)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--pnh-text-muted)]">
+        <span>پنل درمانگران پناه</span>
+        <button
+          type="button"
+          onClick={() => setBugOpen(true)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--pnh-radius-pill)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] text-[var(--pnh-text)] hover:border-[var(--pnh-primary)] transition-colors cursor-pointer"
+        >
+          <Bug size={14} aria-hidden="true" />
+          <span>گزارش باگ</span>
+        </button>
+      </footer>
+      <BugReportModal
+        client={client}
+        open={bugOpen}
+        onClose={() => setBugOpen(false)}
+        defaultContact={email}
+      />
     </div>
   );
 }

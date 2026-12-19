@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft } from 'lucide-react';
+import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft,Bug } from 'lucide-react';
 import { Admin } from './Account';
+import { Alert, Button, Field, Modal, Textarea } from '../ui';
 import './operations.css';
 
 const sections = [
@@ -9,7 +10,7 @@ const sections = [
  ['income','گزارش مالی',ChartColumn],['bank','تغییر شبا',Landmark],['clients','مراجعین',Users],
  ['team','درمانگران',UserRoundCheck],['visits','نوبت‌ها',CalendarDays],['rates','تعرفه‌ها',Receipt],
  ['offices','مطب‌ها',MapPin],['contracts','قراردادها',FileSignature],['tests','آزمون‌ها',BookOpen],
- ['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
+ ['bugs','گزارش باگ‌ها',Bug],['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
 ] as const;
 const labels:Record<string,string>={
  paused:'رزرو متوقف', 'clients/paused':'توقف رزرو مراجع','clients/resume':'بازگشایی رزرو مراجع',active:'فعال', inactive:'غیرفعال',waiting:'منتظر پرداخت',confirmed:'قطعی',review:'بررسی رسید',late:'پرداخت دیرهنگام',
@@ -20,12 +21,17 @@ const labels:Record<string,string>={
  blu:'لینک پرداخت بلو',zibal:'نمایش زیبال',digipay:'نمایش دیجی‌پی',collaboration:'صفحه جذب درمانگر',
  'articles-soon':'صفحه مقالات',assessments:'بخش آزمون‌ها','payment/confirmed':'تأیید پرداخت','payment/rejected':'رد رسید',
  'team/active':'فعال‌سازی درمانگر','team/inactive':'غیرفعال‌سازی درمانگر','visits/open':'باز کردن نوبت','visits/closed':'بستن نوبت',
- 'site/edit':'تغییر سایت','contracts/approved':'تأیید قرارداد'
+ 'site/edit':'تغییر سایت','contracts/approved':'تأیید قرارداد',
+ in_progress:'در حال بررسی',resolved:'رفع شده',dismissed:'رد شده',
+ ui:'ظاهر و رابط کاربری',booking:'رزرو نوبت',payment:'پرداخت',account:'ورود و حساب کاربری',performance:'کندی یا خطای فنی',other:'سایر موارد',
+ landing:'سایت اصلی',app:'پنل درمانگران',contract:'پورتال قرارداد',
+ 'bugs/in_progress':'شروع بررسی باگ','bugs/resolved':'رفع باگ','bugs/dismissed':'رد گزارش باگ','bugs/open':'بازگشایی گزارش باگ'
 };
 const filters:Record<string,string[]>={
  payments:['attention','review','confirmed','waiting','late','expired','cancelled','rejected'],
  gateways:['manual','confirmed','unverified'],clients:['booked','registered','paused'],team:['active','inactive'],
- visits:['open','booked','held','closed','expired'],contracts:['approved','pending']
+ visits:['open','booked','held','closed','expired'],contracts:['approved','pending'],
+ bugs:['open','in_progress','resolved','dismissed']
 };
 type Row={id:string;title:string;detail?:string;ref?:string;stamp?:string;visit?:string;state:string;amount?:number};
 type Data={rows?:Row[];count?:number;trend?:{day:string;n:number;total:number}[];[k:string]:unknown};
@@ -43,6 +49,9 @@ export function Operations({client}:{client:SupabaseClient}){
  const [page,setPage]=useState(0),[from,setFrom]=useState(''),[to,setTo]=useState('');
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [rev,refresh]=useState(0),[busy,setBusy]=useState(false);
+ const [pendingAct,setPendingAct]=useState<{op:string;item:string;expected:string;value:string;question:string}|null>(null);
+ const [actReason,setActReason]=useState('');
+ const [actError,setActError]=useState('');
  const dates=!['bank','team','rates','offices','site'].includes(area);
  function go(next:string,status=''){
    setArea(next);setPage(0);setTerm('');setState(status);setNotice('');setError('');setData(null);refresh(x=>x+1);
@@ -63,17 +72,23 @@ export function Operations({client}:{client:SupabaseClient}){
    },term?300:0);
    return ()=>{active=false;clearTimeout(timer)};
  },[area,term,state,page,from,to,rev,client,dates]);
- async function act(op:string,item:string,expected:string,value:string,question:string){
-   if(busy||!window.confirm(question))return;
-   const reason=window.prompt('دلیل تغییر برای تاریخچه مدیریت (بدون اطلاعات محرمانه)');
-   if(reason===null)return;
-   if(reason.trim().length<3||reason.length>400){setNotice('تغییری ثبت نشد. دلیل باید بین ۳ تا ۴۰۰ نویسه باشد.');return}
-   setBusy(true);setNotice('');
+ function act(op:string,item:string,expected:string,value:string,question:string){
+   if(busy)return;
+   setActReason('');setActError('');
+   setPendingAct({op,item,expected,value,question});
+ }
+ async function confirmAct(e:FormEvent){
+   e.preventDefault();
+   if(!pendingAct||busy)return;
+   const reason=actReason.trim();
+   if(reason.length<3||reason.length>400){setActError('دلیل باید بین ۳ تا ۴۰۰ نویسه باشد.');return}
+   setBusy(true);setNotice('');setActError('');
    try{
-     const res=await client.rpc('panah_manage',{op,item,expected,new_value:value,reason});
+     const res=await client.rpc('panah_manage',{op:pendingAct.op,item:pendingAct.item,expected:pendingAct.expected,new_value:pendingAct.value,reason});
      if(res.error)throw Error();
+     setPendingAct(null);setActReason('');
      setNotice('تغییر ثبت شد.');setPage(0);refresh(x=>x+1);
-   }catch{setNotice('تغییر ثبت نشد. ممکن است رکورد تغییر کرده یا نوبت فعالی وجود داشته باشد. فهرست را تازه کنید.')}
+   }catch{setActError('تغییر ثبت نشد. ممکن است رکورد تغییر کرده یا نوبت فعالی وجود داشته باشد. فهرست را تازه کنید.')}
    finally{setBusy(false)}
  }
  function actions(r:Row){
@@ -84,6 +99,14 @@ export function Operations({client}:{client:SupabaseClient}){
    if(area==='team')return r.state==='active'?button('غیرفعال کردن','inactive','ورود و رزرو جدید متوقف می‌شود.'):button('فعال کردن','active');
    if(area==='visits'&&['open','closed'].includes(r.state))return r.state==='open'?button('بستن زمان','closed',date(r.stamp)):button('باز کردن زمان','open',date(r.stamp));
    if(area==='contracts'&&r.state==='pending')return button('ثبت تأیید قرارداد','approved','فقط پس از بررسی نسخه امضاشده. حساب جدید ساخته نمی‌شود.');
+   if(area==='bugs'){
+     return <>
+       {r.state==='open'&&button('شروع بررسی','in_progress')}
+       {['open','in_progress'].includes(r.state)&&button('ثبت رفع شده','resolved')}
+       {['open','in_progress'].includes(r.state)&&button('رد گزارش','dismissed')}
+       {['resolved','dismissed'].includes(r.state)&&button('بازگشایی','open')}
+     </>;
+   }
  }
  return <div className="ops">
  <select className="ops-menu" disabled={busy} aria-label="انتخاب بخش مدیریت" value={area} onChange={e=>go(e.target.value)}>{sections.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>
@@ -101,7 +124,7 @@ export function Operations({client}:{client:SupabaseClient}){
  {notice&&<p role="status">{notice}</p>}
  {area==='bank'?<Admin client={client}/>:error?<p role="alert">{error}</p>:!data?<p role="status">در حال دریافت…</p>:area==='summary'?<>
  <h3>نیاز به رسیدگی · همه زمان‌ها</h3>
- <div className="ops-queue">{[['review','رسید و پرداخت دیرهنگام','payments','attention'],['bank','تغییر شبا','bank',''],['manual','پیگیری درگاه','gateways','manual']].map(([k,l,a,s])=><button key={k} onClick={()=>{setFrom('');setTo('');go(a,s)}}><b>{num(data[k])}</b>{l}<ArrowLeft size={15}/></button>)}</div>
+ <div className="ops-queue">{[['review','رسید و پرداخت دیرهنگام','payments','attention'],['bank','تغییر شبا','bank',''],['manual','پیگیری درگاه','gateways','manual'],['bugs','گزارش باگ باز','bugs','open']].map(([k,l,a,s])=><button key={k} onClick={()=>{setFrom('');setTo('');go(a,s)}}><b>{num(data[k])}</b>{l}<ArrowLeft size={15}/></button>)}</div>
  <h3>عملکرد در بازه انتخابی</h3>
  <div className="ops-cards">{cards.map(([k,l,a,s])=><button key={k} onClick={()=>go(a,s)}><span>{l}</span><strong>{num(data[k])}</strong></button>)}</div>
  <p>مبالغ بر اساس تاریخ ثبت سفارش و نوبت‌ها بر اساس زمان جلسه، به وقت تهران محاسبه می‌شوند.</p>
@@ -119,14 +142,43 @@ export function Operations({client}:{client:SupabaseClient}){
  {area==='rates'&&<p>تعرفه را خود درمانگر تعیین می‌کند.</p>}
  <p>{num(data.count??data.rows?.length)} مورد</p>
  {data.rows?.map(r=><article key={r.id}>
- <div><strong>{area==='log'?nameOf(r.title):r.title}</strong>{r.detail&&<p dir="auto">{r.detail.replace(/^(online|in_person|phone)\b/,nameOf)}</p>}
+ <div><strong>{['log','bugs'].includes(area)?nameOf(r.title):r.title}</strong>{r.detail&&<p dir="auto">{r.detail.replace(/^(online|in_person|phone)\b/,nameOf)}</p>}
  {r.stamp&&<small>{date(r.stamp)}</small>}{r.visit&&<p>جلسه · {date(r.visit)}</p>}</div>
  <div>{r.state&&<span className="ops-tag">{nameOf(r.state)}</span>}
  {r.amount!=null&&<p>{num(r.amount)} {area==='tests'?'تکمیل':'تومان'}</p>}
- {r.ref&&<small>{area==='tests'?'کاربر یکتا ':['clients','income'].includes(area)?'نوبت قطعی ':area==='rates'?'دقیقه ':['payments','gateways'].includes(area)?'کد پیگیری ':''}<bdi>{r.ref}</bdi></small>}</div>
+ {r.ref&&<small>{area==='tests'?'کاربر یکتا ':['clients','income'].includes(area)?'نوبت قطعی ':area==='rates'?'دقیقه ':['payments','gateways'].includes(area)?'کد پیگیری ':area==='bugs'?'منبع: ':''}<bdi>{area==='bugs'?nameOf(r.ref):r.ref}</bdi></small>}</div>
  <div className="ops-actions">{actions(r)}</div></article>)}
  {!data.rows?.length&&<p>موردی با این مشخصات پیدا نشد.</p>}
  {(data.count||0)>30&&<div className="ops-tools"><button disabled={!page} onClick={()=>setPage(page-1)}>قبلی</button>{num(page+1)} از {num(Math.ceil(data.count!/30))}<button disabled={(page+1)*30>=data.count!} onClick={()=>setPage(page+1)}>بعدی</button></div>}
  </>}
- </section></div>
+ </section>
+ <Modal
+   open={Boolean(pendingAct)}
+   onClose={()=>{if(!busy){setPendingAct(null);setActError('')}}}
+   title="تأیید عملیات مدیریت"
+   description={pendingAct?.question}
+   closeLabel="بستن"
+   size="sm"
+ >
+   <form onSubmit={confirmAct} className="space-y-4">
+     <Field label="دلیل تغییر برای تاریخچه مدیریت (بدون اطلاعات محرمانه)" htmlFor="ops-action-reason">
+       <Textarea
+         id="ops-action-reason"
+         rows={3}
+         maxLength={400}
+         required
+         placeholder="مثلاً: بررسی و رفع مشکل گزارش‌شده..."
+         value={actReason}
+         onChange={e=>setActReason(e.target.value)}
+         disabled={busy}
+       />
+     </Field>
+     {actError&&<Alert tone="error">{actError}</Alert>}
+     <div className="flex items-center justify-end gap-2 pt-2">
+       <Button type="button" variant="ghost" onClick={()=>{setPendingAct(null);setActError('')}} disabled={busy}>انصراف</Button>
+       <Button type="submit" variant="primary" loading={busy}>تأیید و ثبت</Button>
+     </div>
+   </form>
+ </Modal>
+ </div>
 }
