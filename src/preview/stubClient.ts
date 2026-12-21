@@ -59,6 +59,8 @@ export function createPreviewSupabaseClient(): SupabaseClient {
     visits: 27,
     tests: 64,
     contracts: 6,
+    articles_queue: 2,
+    articles_live: 11,
     trend: [
       { day: new Date(Date.now() - 2 * 86400000).toISOString(), n: 4, total: 5200000 },
       { day: new Date(Date.now() - 86400000).toISOString(), n: 6, total: 7800000 },
@@ -101,6 +103,8 @@ export function createPreviewSupabaseClient(): SupabaseClient {
         if (params?.area === 'site') return { data: { title: '', intro: '', banner: '', articleTitle: '', articleBody: '', zibal: 'on', digipay: 'on', blu: 'on' }, error: null };
         return { data: mockRows, error: null };
       }
+      if (fn === 'panah_articles') return { data: { counts: { submitted: 0, in_review: 2, live: 11, pending_comments: 1 }, count: 0, rows: [] }, error: null };
+      if (fn === 'panah_article_comments') return { data: { rows: [] }, error: null };
       return { data: {}, error: null };
     },
     from: () => {

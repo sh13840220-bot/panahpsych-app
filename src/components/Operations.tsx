@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft,Bug,MessagesSquare,Send,Bell } from 'lucide-react';
+import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft,Bug,MessagesSquare,Send,Bell,FileText } from 'lucide-react';
 import { Admin } from './Account';
+import { ArticlesModeration } from './ArticlesModeration';
 import { Alert, Button, Field, Modal, Textarea } from '../ui';
 import './operations.css';
 
@@ -10,7 +11,7 @@ const sections = [
  ['income','گزارش مالی',ChartColumn],['bank','تغییر شبا',Landmark],['clients','مراجعین',Users],
  ['team','درمانگران',UserRoundCheck],['visits','نوبت‌ها',CalendarDays],['rates','تعرفه‌ها',Receipt],
  ['offices','مطب‌ها',MapPin],['contracts','قراردادها',FileSignature],['tests','آزمون‌ها',BookOpen],
- ['tickets','تیکت‌ها',MessagesSquare],['bugs','گزارش باگ‌ها',Bug],['push','اعلان‌های مرورگر',Bell],['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
+ ['articles','مقالات و نظرات',FileText],['tickets','تیکت‌ها',MessagesSquare],['bugs','گزارش باگ‌ها',Bug],['push','اعلان‌های مرورگر',Bell],['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
 ] as const;
 const labels:Record<string,string>={
  paused:'رزرو متوقف', 'clients/paused':'توقف رزرو مراجع','clients/resume':'بازگشایی رزرو مراجع',active:'فعال', inactive:'غیرفعال',waiting:'منتظر پرداخت',confirmed:'قطعی',review:'بررسی رسید',late:'پرداخت دیرهنگام',
@@ -27,7 +28,10 @@ const labels:Record<string,string>={
  landing:'سایت اصلی',app:'پنل درمانگران',contract:'پورتال قرارداد',
  'bugs/in_progress':'شروع بررسی باگ','bugs/resolved':'رفع باگ','bugs/dismissed':'رد گزارش باگ','bugs/open':'بازگشایی گزارش باگ',
  answered:'پاسخ داده شده',general:'پشتیبانی عمومی',technical:'مشکل فنی',
- 'tickets/reply':'پاسخ به تیکت','tickets/closed':'بستن تیکت','tickets/open':'بازگشایی تیکت'
+ 'tickets/reply':'پاسخ به تیکت','tickets/closed':'بستن تیکت','tickets/open':'بازگشایی تیکت',
+ 'articles/publish':'انتشار مقاله','articles/changes':'درخواست اصلاح مقاله','articles/reject':'رد مقاله',
+ 'articles/unpublish':'لغو انتشار مقاله','articles/rereview':'بررسی مجدد هوشمند مقاله','articles/author':'تغییر وضعیت نویسنده',
+ 'articles/comment-approve':'تأیید نظر مقاله','articles/comment-reject':'رد نظر مقاله','articles/comment-delete':'حذف نظر مقاله'
 };
 const filters:Record<string,string[]>={
  payments:['attention','review','confirmed','waiting','late','expired','cancelled','rejected'],
@@ -44,7 +48,7 @@ const nameOf=(key:string)=>labels[key]||key;
 const cards=[
  ['total','مبلغ قطعی · تومان','income'],['confirmed','پرداخت قطعی','payments','confirmed'],['payments','سفارش ثبت‌شده','payments'],
  ['clients','حساب مراجع جدید','clients'],['team','درمانگر فعال فعلی','team','active'],['visits','زمان رزروشده','visits','booked'],
- ['tests','آزمون تکمیل‌شده','tests'],['contracts','قرارداد ثبت‌شده','contracts']
+ ['tests','آزمون تکمیل‌شده','tests'],['contracts','قرارداد ثبت‌شده','contracts'],['articles_live','مقاله منتشرشده','articles','live']
 ];
 const texts=['title','intro','banner','articleTitle','articleBody'];
 export function Operations({client}:{client:SupabaseClient}){
@@ -60,13 +64,13 @@ export function Operations({client}:{client:SupabaseClient}){
  const [ticketLoading,setTicketLoading]=useState(false);
  const [ticketReply,setTicketReply]=useState('');
  const [ticketError,setTicketError]=useState('');
- const dates=!['bank','team','rates','offices','site','push'].includes(area);
+ const dates=!['bank','team','rates','offices','site','push','articles'].includes(area);
  function go(next:string,status=''){
    setArea(next);setPage(0);setTerm('');setState(status);setNotice('');setError('');setData(null);refresh(x=>x+1);
    document.querySelector('.ops')?.scrollIntoView({block:'start'});
  }
  useEffect(()=>{
-   if(area==='bank')return;
+   if(area==='bank'||area==='articles')return;
    let active=true;
    setData(null);setError('');
    if(dates&&from&&to&&from>to){setError('تاریخ شروع بعد از پایان است.');return}
@@ -160,14 +164,14 @@ export function Operations({client}:{client:SupabaseClient}){
  <label>از <input type="date" value={from} onChange={e=>{setFrom(e.target.value);setPage(0)}}/></label>
  <label>تا <input type="date" value={to} onChange={e=>{setTo(e.target.value);setPage(0)}}/></label>
  <button onClick={()=>{setFrom('');setTo('');setPage(0)}}>همه زمان‌ها</button></div>}
- {!['summary','bank','site','tests','income','push'].includes(area)&&<div className="ops-tools">
+ {!['summary','bank','site','tests','income','push','articles'].includes(area)&&<div className="ops-tools">
  <input type="search" placeholder="جست‌وجوی نام یا کد…" aria-label="جست‌وجو" value={term} onChange={e=>{setTerm(e.target.value);setPage(0)}}/>
  {filters[area]&&<select aria-label="وضعیت" value={state} onChange={e=>{setState(e.target.value);setPage(0)}}><option value="">همه وضعیت‌ها</option>{filters[area].map(k=><option key={k} value={k}>{labels[k]}</option>)}</select>}
  </div>}
  {notice&&<p role="status">{notice}</p>}
- {area==='bank'?<Admin client={client}/>:error?<p role="alert">{error}</p>:!data?<p role="status">در حال دریافت…</p>:area==='summary'?<>
+ {area==='bank'?<Admin client={client}/>:area==='articles'?<ArticlesModeration client={client} initialState={state||'queue'} rev={rev}/>:error?<p role="alert">{error}</p>:!data?<p role="status">در حال دریافت…</p>:area==='summary'?<>
  <h3>نیاز به رسیدگی · همه زمان‌ها</h3>
- <div className="ops-queue">{[['review','رسید و پرداخت دیرهنگام','payments','attention'],['bank','تغییر شبا','bank',''],['manual','پیگیری درگاه','gateways','manual'],['tickets','تیکت در انتظار پاسخ','tickets','open'],['bugs','گزارش باگ باز','bugs','open']].map(([k,l,a,s])=><button key={k} onClick={()=>{setFrom('');setTo('');go(a,s)}}><b>{num(data[k])}</b>{l}<ArrowLeft size={15}/></button>)}</div>
+ <div className="ops-queue">{[['review','رسید و پرداخت دیرهنگام','payments','attention'],['bank','تغییر شبا','bank',''],['manual','پیگیری درگاه','gateways','manual'],['articles_queue','مقاله و نظر منتظر تأیید','articles','queue'],['tickets','تیکت در انتظار پاسخ','tickets','open'],['bugs','گزارش باگ باز','bugs','open']].map(([k,l,a,s])=><button key={k} onClick={()=>{setFrom('');setTo('');go(a,s)}}><b>{num(data[k])}</b>{l}<ArrowLeft size={15}/></button>)}</div>
  <h3>عملکرد در بازه انتخابی</h3>
  <div className="ops-cards">{cards.map(([k,l,a,s])=><button key={k} onClick={()=>go(a,s)}><span>{l}</span><strong>{num(data[k])}</strong></button>)}</div>
  <p>مبالغ بر اساس تاریخ ثبت سفارش و نوبت‌ها بر اساس زمان جلسه، به وقت تهران محاسبه می‌شوند.</p>
