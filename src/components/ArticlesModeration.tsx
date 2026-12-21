@@ -16,7 +16,7 @@ interface ArticleDetail {
   refs: { title: string; authors?: string; year?: string; doi?: string; url?: string }[];
   seo_title: string; meta_description: string; focus_keyword: string;
   ai_review: {
-    summary_fa?: string; suggestions_fa?: string[]; scores?: Record<string, number>;
+    model?: string; reviewed_at?: string; crisis_resources_needed?: boolean; summary_fa?: string; suggestions_fa?: string[]; scores?: Record<string, number>;
     flags?: { category: string; severity: string; explanation_fa: string; excerpt?: string }[];
   } | null;
   ai_score: number | null; ai_decision: string | null; editor_note: string;
@@ -30,7 +30,7 @@ interface CommentRow {
 }
 
 const STATUS: Record<string, string> = {
-  queue: 'صف بررسی', submitted: 'در صف هوش مصنوعی', in_review: 'منتظر تأیید شما',
+  queue: 'صف بررسی', submitted: 'در انتظار گزارش جدید', in_review: 'منتظر تأیید شما',
   live: 'منتشرشده در سایت', changes_requested: 'نیازمند اصلاح', rejected: 'رد شده', draft: 'پیش‌نویس',
 };
 const SCORE_LABEL: Record<string, string> = {
@@ -58,7 +58,6 @@ export function ArticlesModeration({ client, initialState = 'queue', rev }: { cl
 
   useEffect(() => {
     let active = true;
-    setErr('');
     const t = setTimeout(async () => {
       try {
         if (subTab === 'articles') {
@@ -96,10 +95,24 @@ export function ArticlesModeration({ client, initialState = 'queue', rev }: { cl
     }
     setBusy(true); setErr(''); setMsg('');
     try {
-      const res = await client.rpc('panah_article_decide', { p_id: detail.id, p_action: action, p_note: note });
-      if (res.error) throw Error();
+      if (action !== 'rereview' || detail.status === 'in_review') {
+        const res = await client.rpc('panah_article_decide', { p_id: detail.id, p_action: action, p_note: note });
+        if (res.error) throw Error();
+      }
       if (action === 'rereview') {
-        await client.functions.invoke('article-review', { body: { mode: 'article', id: detail.id } }).catch(() => null);
+        const result = await client.functions.invoke('article-review', { body: { mode: 'article', id: detail.id } }).catch(() => null);
+        const refreshed = await client.rpc('panah_article', { p_id: detail.id });
+        if (refreshed.error || !refreshed.data) {
+          setDetail(null);
+          setErr('وضعیت جدید دریافت نشد. مقاله را دوباره باز کنید.');
+        } else {
+          setDetail(refreshed.data);
+          if (refreshed.data.status === 'submitted' || result?.data?.outcome === 'manual') {
+            setErr('گزارش جدیدی ثبت نشد. می‌توانید دستی تصمیم بگیرید یا بعداً دوباره تلاش کنید.');
+          }
+        }
+        setTick((x) => x + 1);
+        return;
       }
       setDetail(null);
       setMsg('تصمیم تحریریه ثبت شد.');
@@ -286,6 +299,10 @@ export function ArticlesModeration({ client, initialState = 'queue', rev }: { cl
               </div>
               {detail.ai_review ? (
                 <>
+                  {detail.status === 'submitted' && <Alert tone="warning">این گزارش مربوط به بررسی قبلی است.</Alert>}
+                  <small>{detail.ai_review.model} {detail.ai_review.reviewed_at && date(detail.ai_review.reviewed_at)}</small>
+                  {detail.ai_review.crisis_resources_needed && <Alert tone="warning">نیاز به درج منابع کمک در بحران را بررسی کنید.</Alert>}
+                  {!!detail.ai_review.suggestions_fa?.length && <ul className="list-disc ps-5 text-sm">{detail.ai_review.suggestions_fa.map((tip, i) => <li key={i}>{tip}</li>)}</ul>}
                   <p className="text-sm leading-relaxed">{detail.ai_review.summary_fa}</p>
                   {detail.ai_review.scores && (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -306,15 +323,16 @@ export function ArticlesModeration({ client, initialState = 'queue', rev }: { cl
                   )}
                 </>
               ) : (
-                <p className="text-xs text-[var(--pnh-text-muted)]">گزارش هوش مصنوعی هنوز ثبت نشده است (یا کلید GEMINI_API_KEY تنظیم نشده).</p>
+                <p className="text-xs text-[var(--pnh-text-muted)]">هنوز گزارشی ثبت نشده. بررسی دستی هم امکان‌پذیر است.</p>
               )}
-              {detail.status === 'in_review' && (
+              {['submitted', 'in_review'].includes(detail.status) && (
                 <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void decide('rereview')}>
                   <RefreshCw className="w-3.5 h-3.5" /> اجرای مجدد بررسی هوشمند
                 </Button>
               )}
             </div>
 
+            {detail.author?.trusted && ['submitted', 'in_review'].includes(detail.status) && <p>داوری مجدد برای نویسنده معتمد ممکن است به انتشار خودکار مقاله منجر شود.</p>}
             {detail.cover_url && <img src={detail.cover_url} alt={detail.cover_alt} className="w-full max-h-56 object-cover rounded-[var(--pnh-radius-md)]" />}
             <div className="space-y-2">
               <p className="text-sm font-semibold">{detail.excerpt}</p>
