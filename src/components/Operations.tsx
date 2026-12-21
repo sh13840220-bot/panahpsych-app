@@ -10,7 +10,7 @@ const sections = [
  ['summary','نمای کلی',LayoutDashboard],['payments','پرداخت‌ها',Wallet],['gateways','تراکنش درگاه‌ها',Receipt],
  ['income','گزارش مالی',ChartColumn],['bank','تغییر شبا',Landmark],['clients','مراجعین',Users],
  ['team','درمانگران',UserRoundCheck],['visits','نوبت‌ها',CalendarDays],['rates','تعرفه‌ها',Receipt],
- ['offices','مطب‌ها',MapPin],['contracts','قراردادها',FileSignature],['tests','آزمون‌ها',BookOpen],
+ ['offices','مطب‌ها',MapPin],['applications','درخواست‌های همکاری',ClipboardList],['contracts','قراردادها',FileSignature],['tests','آزمون‌ها',BookOpen],
  ['articles','مقالات و نظرات',FileText],['tickets','تیکت‌ها',MessagesSquare],['bugs','گزارش باگ‌ها',Bug],['push','اعلان‌های مرورگر',Bell],['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
 ] as const;
 const labels:Record<string,string>={
@@ -64,13 +64,13 @@ export function Operations({client}:{client:SupabaseClient}){
  const [ticketLoading,setTicketLoading]=useState(false);
  const [ticketReply,setTicketReply]=useState('');
  const [ticketError,setTicketError]=useState('');
- const dates=!['bank','team','rates','offices','site','push','articles'].includes(area);
+ const dates=!['applications','bank','team','rates','offices','site','push','articles'].includes(area);
  function go(next:string,status=''){
    setArea(next);setPage(0);setTerm('');setState(status);setNotice('');setError('');setData(null);refresh(x=>x+1);
    document.querySelector('.ops')?.scrollIntoView({block:'start'});
  }
  useEffect(()=>{
-   if(area==='bank'||area==='articles')return;
+   if(area==='applications'||area==='bank'||area==='articles')return;
    let active=true;
    setData(null);setError('');
    if(dates&&from&&to&&from>to){setError('تاریخ شروع بعد از پایان است.');return}
@@ -164,12 +164,12 @@ export function Operations({client}:{client:SupabaseClient}){
  <label>از <input type="date" value={from} onChange={e=>{setFrom(e.target.value);setPage(0)}}/></label>
  <label>تا <input type="date" value={to} onChange={e=>{setTo(e.target.value);setPage(0)}}/></label>
  <button onClick={()=>{setFrom('');setTo('');setPage(0)}}>همه زمان‌ها</button></div>}
- {!['summary','bank','site','tests','income','push','articles'].includes(area)&&<div className="ops-tools">
+ {!['applications','summary','bank','site','tests','income','push','articles'].includes(area)&&<div className="ops-tools">
  <input type="search" placeholder="جست‌وجوی نام یا کد…" aria-label="جست‌وجو" value={term} onChange={e=>{setTerm(e.target.value);setPage(0)}}/>
  {filters[area]&&<select aria-label="وضعیت" value={state} onChange={e=>{setState(e.target.value);setPage(0)}}><option value="">همه وضعیت‌ها</option>{filters[area].map(k=><option key={k} value={k}>{labels[k]}</option>)}</select>}
  </div>}
  {notice&&<p role="status">{notice}</p>}
- {area==='bank'?<Admin client={client}/>:area==='articles'?<ArticlesModeration client={client} initialState={state||'queue'} rev={rev}/>:error?<p role="alert">{error}</p>:!data?<p role="status">در حال دریافت…</p>:area==='summary'?<>
+ {area==='applications'?<Applications client={client} rev={rev} contracts={()=>go('contracts')}/>:area==='bank'?<Admin client={client}/>:area==='articles'?<ArticlesModeration client={client} initialState={state||'queue'} rev={rev}/>:error?<p role="alert">{error}</p>:!data?<p role="status">در حال دریافت…</p>:area==='summary'?<>
  <h3>نیاز به رسیدگی · همه زمان‌ها</h3>
  <div className="ops-queue">{[['review','رسید و پرداخت دیرهنگام','payments','attention'],['bank','تغییر شبا','bank',''],['manual','پیگیری درگاه','gateways','manual'],['articles_queue','مقاله و نظر منتظر تأیید','articles','queue'],['tickets','تیکت در انتظار پاسخ','tickets','open'],['bugs','گزارش باگ باز','bugs','open']].map(([k,l,a,s])=><button key={k} onClick={()=>{setFrom('');setTo('');go(a,s)}}><b>{num(data[k])}</b>{l}<ArrowLeft size={15}/></button>)}</div>
  <h3>عملکرد در بازه انتخابی</h3>
@@ -267,5 +267,63 @@ export function Operations({client}:{client:SupabaseClient}){
      </form>
    </div>}
  </Modal>
+ </div>
+}
+
+type Candidate={id:string,form:Record<string,string>,approved:string|null,sent:string|null,signed:boolean}
+function numeric(value:string){
+ return String(value||'').replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)).replace(/[\s-]/g,'')
+}
+function formatCheck(key:string,value:string){
+ const n=numeric(value)
+ if(key==='شماره کارت')return /^\d{16}$/.test(n)&&!/^(\d)\1+$/.test(n)&&[...n].reduce((sum,d,i)=>{
+  const v=Number(d)*(i%2?1:2)
+  return sum+(v>9?v-9:v)
+ },0)%10===0
+ if(key==='شماره شبا'){
+  const b=n.replace(/^IR/i,'')
+  return /^\d{24}$/.test(b)&&[...b.slice(2)+'1827'+b.slice(0,2)].reduce((r,d)=>(r*10+Number(d))%97,0)===1
+ }
+ if(key==='شماره نظام روانشناسی')return /^[1-9]\d*$/.test(n)
+ return null
+}
+function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,contracts:()=>void}){
+ const [rows,setRows]=useState<Candidate[]|null>(null)
+ const [msg,message]=useState(''),[busy,lock]=useState(false),[version,reload]=useState(0)
+ useEffect(()=>{
+  let active=true
+  setRows(null)
+  client.rpc('panah_applications').then(({data,error})=>{
+   if(active){if(error)message('دریافت فرم‌ها ناموفق بود. دوباره تلاش کنید.');else setRows(data)}
+  })
+  return ()=>{active=false}
+ },[client,rev,version])
+ async function approve(r:Candidate){
+  if(busy||!window.confirm((r.approved?'ارسال مجدد دعوت‌نامه برای ':'تأیید درخواست و ارسال دعوت‌نامه برای ')+r.form['نام و نام خانوادگی']+'؟\nمالکیت بانکی و عضویت نظام هنوز استعلام نشده‌اند.'))return
+  lock(true)
+  try{
+   const {error,data}=await client.functions.invoke('owner-invite',{body:{candidate:r.id}})
+   message(error||!data?.ok?'ارسال تأیید نشد. وضعیت پرونده را بررسی کنید.':'دعوت‌نامه به سرویس ایمیل تحویل شد.')
+  }catch{message('ارتباط قطع شد. وضعیت ارسال را بررسی کنید.')}
+  finally{lock(false);reload(v=>v+1)}
+ }
+ return <div dir="rtl" className="space-y-4">
+  <p>بررسی اولیه فقط ساختار شماره‌ها را می‌سنجد. مالکیت کارت و شبا و اعتبار عضویت نظام هنوز استعلام نشده‌اند.</p>
+  {msg&&<p role="status">{msg}</p>}
+  {!rows&&!msg&&<p>در حال دریافت فرم‌ها…</p>}
+  {rows?.length===0&&<p>درخواستی ثبت نشده است.</p>}
+  {rows?.map(r=><details key={r.id} className="rounded-2xl border border-current/20 p-4">
+   <summary className="cursor-pointer font-bold">{r.form['نام و نام خانوادگی']} · {r.form['شهر محل فعالیت']} · {r.signed?'قرارداد ثبت شد':r.sent?'دعوت‌نامه ارسال شد':r.approved?'تأیید شده، ارسال نامشخص':'در انتظار بررسی'}</summary>
+   <dl className="my-4">{Object.entries(r.form).map(([k,v])=>{
+    const ok=formatCheck(k,v)
+    return <div key={k} className="grid gap-1 border-b border-current/10 py-3 sm:grid-cols-3">
+     <dt className="opacity-75">{k==='Timestamp'?'زمان ثبت':k}</dt>
+     <dd className="sm:col-span-2 whitespace-pre-wrap break-words" style={{overflowWrap:'anywhere'}}>
+      {/^https:\/\/drive\.google\.com\//.test(v)?v.split(/,\s*/).map((u,i)=>/^https:\/\/drive\.google\.com\//.test(u)&&<a key={i} href={u} target="_blank" rel="noopener noreferrer" className="underline ml-3">مشاهده مدرک {i+1}</a>):<bdi>{v||'—'}</bdi>}
+      {ok!==null&&<small className="block font-bold">{ok?'ساختار قابل قبول · استعلام نشده':'نیاز به بررسی ساختار شماره'}</small>}
+     </dd></div>
+   })}</dl>
+   {r.signed?<button onClick={contracts}>بررسی در بخش قراردادها</button>:!r.sent&&<button className="rounded-xl bg-teal-700 text-white px-4 py-3" disabled={busy} onClick={()=>approve(r)}>{busy?'در حال ارسال…':r.approved?'تلاش دوباره برای ارسال دعوت‌نامه':'تأیید درخواست و ارسال دعوت‌نامه قرارداد'}</button>}
+  </details>)}
  </div>
 }
