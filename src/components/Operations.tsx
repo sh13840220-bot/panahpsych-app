@@ -364,6 +364,41 @@ function formatCheck(key:string,value:string){
  if(key==='شماره نظام روانشناسی')return /^[1-9]\d*$/.test(n)
  return null
 }
+function Checks({client,r}:{client:SupabaseClient,r?:Candidate}){
+ const [pending,setPending]=useState('')
+ const [results,setResults]=useState<Record<string,string>>({})
+ const [date,setDate]=useState('')
+ const member=(r?.form['شماره نظام روانشناسی']||'').replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)&15)).trim()
+ const birth=r?.form['تاریخ تولد شمسی']
+ const labels:Record<string,string>={health:'تست اتصال جیبیت',registry:'استعلام نظام و پروانه',mobile:'شاهکار',card:'مالکیت کارت',iban:'مالکیت شبا'}
+ async function check(kind:string){
+ if(pending)return
+ if(['mobile','card','iban'].includes(kind)&&!window.confirm('استعلام «'+labels[kind]+'» با ارسال اطلاعات لازم به جیبیت انجام می‌شود و ممکن است هزینه داشته باشد. ادامه می‌دهید؟'))return
+ setPending(kind)
+ let msg='ارتباط برقرار نشد. دوباره تلاش کنید.'
+ try{
+ const {data,error}=await client.functions.invoke('panah-jibit',{body:{kind,id:r?.id,number:kind==='registry'?member:undefined,birthDate:['card','iban'].includes(kind)&&!birth?date:undefined}})
+ const d=data||await error?.context?.json?.().catch(()=>null)
+ const messages:Record<string,string>={connected:'توکن دریافت شد. استعلام بانکی انجام نشد.',matched:'مطابقت دارد',mismatch:'مغایرت دارد',keys_missing:'کلیدهای جیبیت تنظیم نشده‌اند',timeout:'مهلت ارتباط تمام شد. نتیجه نامشخص است.',denied:'دسترسی مدیریت را بررسی کنید',birth_date_required:'تاریخ تولد شمسی معتبر لازم است',invalid_bank_input:'شماره بانکی را بررسی کنید',invalid_code:'کد ملی را بررسی کنید',invalid_mobile:'شماره موبایل را بررسی کنید',invalid_member:'شماره عضویت را بررسی کنید',not_found:'نتیجه قطعی دریافت نشد. سامانه رسمی را بررسی کنید.'}
+ if(kind==='registry'&&d?.status==='found'){
+ const norm=(s:string)=>s.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]/g,'')
+ const same=norm(d.name)===norm(r!.form['نام و نام خانوادگی'])
+ const types=['تخصصی','تخصصی جدید','ملی'].filter((_,i)=>d.licenses[i]===true)
+ msg='نام ثبت‌شده برای این شماره: '+d.name+' — '+(same?'نام مطابق است':'نام متفاوت است، بررسی دستی لازم است')+' · '+(types.length?'در فیلتر پروانه '+types.join('، ')+' یافت شد. تاریخ اعتبار را جداگانه بررسی کنید.':'وضعیت پروانه قطعی نیست.')
+ }else if(messages[d?.status])msg=messages[d.status]
+ else if(/^(token|provider)_http_\d+$/.test(d?.status))msg='خطای '+(d.status.startsWith('token')?'دریافت توکن':'استعلام')+' جیبیت '+d.status.slice(-3)
+ }catch{}
+ setResults(old=>({...old,[kind]:msg+' · '+new Date().toLocaleTimeString('fa-IR')}))
+ setPending('')
+ }
+ return <section className="my-3 rounded-xl border border-current/20 p-3 space-y-2">
+ <strong>{r?'بررسی عضویت و مالکیت':'اتصال جیبیت'}</strong>
+ <p className="text-sm">{r?'نتایج فقط در همین صفحه نمایش داده می‌شوند و وضعیت درخواست را تغییر نمی‌دهند.':'فقط دریافت توکن، بدون ارسال مشخصات متقاضی'}</p>
+ {r&&!birth&&<label className="block">تاریخ تولد شمسی برای کارت و شبا (ذخیره نمی‌شود) <input dir="ltr" className="bg-transparent border rounded-lg p-2 max-w-full" value={date} placeholder="1372/05/09" maxLength={10} onChange={e=>{setDate(e.target.value);setResults(old=>({...old,card:'',iban:''}))}} disabled={!!pending}/></label>}
+ <div className="flex flex-wrap gap-2">{(r?['registry','mobile','card','iban']:['health']).map(k=><button type="button" className="border rounded-lg px-3 py-2" key={k} disabled={!!pending} onClick={()=>check(k)}>{pending===k?'در حال بررسی…':labels[k]}</button>)}
+ {r&&/^\d{1,10}$/.test(member)&&<a className="underline p-2" target="_blank" rel="noreferrer" href={'https://my.pcoiran.ir/member/?mem_id='+member+'&submit=جستجو'}>مشاهده در سامانه نظام</a>}</div>
+ <div role="status">{Object.entries(results).map(([k,v])=>v?<p key={k}>{labels[k]} · {v}</p>:null)}</div></section>
+}
 function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,contracts:()=>void}){
  const [rows,setRows]=useState<Candidate[]|null>(null)
  const [msg,message]=useState(''),[busy,lock]=useState(false),[version,reload]=useState(0)
@@ -404,21 +439,22 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
  const a=document.createElement('a');a.href=data;a.download='document.'+(data.startsWith('data:image/png')?'png':data.startsWith('data:image/jpeg')?'jpg':'pdf');a.click()
  }
  return <div dir="rtl" className="space-y-4">
-  <p>بررسی اولیه فقط ساختار شماره‌ها را می‌سنجد. مالکیت کارت و شبا و اعتبار عضویت نظام هنوز استعلام نشده‌اند.</p>
+  <Checks client={client}/>
   {msg&&<p role="status">{msg}</p>}
   {!rows&&!msg&&<p>در حال دریافت فرم‌ها…</p>}
   {rows?.length===0&&<p>درخواستی ثبت نشده است.</p>}
   {rows?.map(r=><article key={r.id} className="rounded-2xl border border-current/20 p-4">
    <h3 className="font-bold">{r.form['نام و نام خانوادگی']} · {r.form['شهر محل فعالیت']} · {r.signed?'قرارداد ثبت شد':blocked(r)?'ایمیل برگشتی یا مسدود':r.phase==='correction'?'در انتظار اصلاح':reviewLabels[r.phase]}</h3>
-   <Review key={r.rev} r={r} busy={busy} run={(...args)=>run(r,...args)}/>
+   <Checks {...{key:r.id+':'+r.rev,client,r}}/>
+   <Review {...{key:r.rev}} r={r} busy={busy} run={(...args)=>run(r,...args)}/>
    <details><summary className="cursor-pointer font-bold">مشاهده فرم کامل و مدارک</summary>
-   <dl className="my-4">{Object.entries(r.form).map(([k,v])=>{
+   <dl className="my-4">{Object.entries(r.form as Record<string,string>).map(([k,v])=>{
     const ok=formatCheck(k,v)
     return <div key={k} className="grid gap-1 border-b border-current/10 py-3 sm:grid-cols-3">
      <dt className="opacity-75">{k==='Timestamp'?'زمان ثبت':k}</dt>
      <dd className="sm:col-span-2 whitespace-pre-wrap break-words" style={{overflowWrap:'anywhere'}}>
       {v.startsWith('private:')?<button className="underline" onClick={()=>file(v.slice(8))}>دریافت مدرک اصلاح‌شده</button>:/^https:\/\/drive\.google\.com\//.test(v)?v.split(/,\s*/).map((u,i)=>/^https:\/\/drive\.google\.com\//.test(u)&&<a key={i} href={u} target="_blank" rel="noopener noreferrer" className="underline ml-3">مشاهده مدرک {i+1}</a>):<bdi>{v||'—'}</bdi>}
-      {ok!==null&&<small className="block font-bold">{ok?'ساختار قابل قبول · استعلام نشده':'نیاز به بررسی ساختار شماره'}</small>}
+      {ok!==null&&<small className="block font-bold">{ok?'ساختار قابل قبول':'نیاز به بررسی ساختار شماره'}</small>}
      </dd></div>
    })}</dl>
    </details>
