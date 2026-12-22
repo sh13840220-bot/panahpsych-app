@@ -270,7 +270,7 @@ export function Operations({client}:{client:SupabaseClient}){
  </div>
 }
 
-type Candidate={manual_ticket:string|null,id:string,form:Record<string,string>,approved:string|null,sent:string|null,signed:boolean,phase:string,rev:number,deadline:string|null,trail:{id:string,kind:string,at_time:string,status:string,body:string,detail:string,subject:string,dest:string,provider:string,fields:string[]}[]}
+type Candidate={gateway?:string|null,manual_ticket:string|null,id:string,form:Record<string,string>,approved:string|null,sent:string|null,signed:boolean,phase:string,rev:number,deadline:string|null,trail:{id:string,kind:string,at_time:string,status:string,body:string,detail:string,subject:string,dest:string,provider:string,fields:string[]}[]}
 const reviewLabels:Record<string,string>={signed:'امضای درمانگر',finalized:'تأیید نهایی مدیریت',pending:'در انتظار بررسی',revised:'اصلاحات ثبت شد',invited:'در انتظار امضا',correction:'ثبت مشکل و درخواست اصلاح',offline:'ثبت مشکل با لینک خصوصی',rejected:'رد شده',approved:'تأیید اولیه',invite:'تأیید درخواست و ارسال دعوت‌نامه',resend:'ارسال مجدد دعوت‌نامه',message:'ارسال پیام',cancel:'لغو لینک',email:'تغییر ایمیل توسط مدیر',reject:'رد درخواست',reopen:'بازگشت به بررسی',sending:'در حال ارسال',sent:'پذیرفته‌شده توسط سرویس ایمیل',delivered:'تحویل به سرور گیرنده',delivery_delayed:'تأخیر در تحویل',bounced:'برگشت خورده',suppressed:'ارسال مسدود شده',failed:'ارسال ناموفق',unknown:'تحویل نامشخص',complained:'گزارش هرزنامه'}
 const faTime=(s:string)=>new Date(s).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'})
 const blocked=(r:Candidate)=>r.trail.some(t=>['bounced','complained','suppressed'].includes(t.status)&&t.dest?.toLowerCase().trim()===r.form['ایمیل'].toLowerCase().trim())
@@ -446,6 +446,7 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
   {rows?.map(r=><article key={r.id} className="rounded-2xl border border-current/20 p-4">
    <h3 className="font-bold">{r.form['نام و نام خانوادگی']} · {r.form['شهر محل فعالیت']} · {r.signed?'قرارداد ثبت شد':blocked(r)?'ایمیل برگشتی یا مسدود':r.phase==='correction'?'در انتظار اصلاح':reviewLabels[r.phase]}</h3>
    <Checks {...{key:r.id+':'+r.rev,client,r}}/>
+   {r.phase==='invited'&&r.gateway&&<GatewayReview key={r.id+':'+r.rev} client={client} r={r} refresh={()=>reload(x=>x+1)}/>}
    <Review {...{key:r.rev}} r={r} busy={busy} run={(...args)=>run(r,...args)}/>
    <details><summary className="cursor-pointer font-bold">مشاهده فرم کامل و مدارک</summary>
    <dl className="my-4">{Object.entries(r.form as Record<string,string>).sort(([a],[b])=>groupFor(a).localeCompare(groupFor(b),'fa')).map(([k,v],index,entries)=>{
@@ -534,4 +535,26 @@ export function Backup({client}:{client:SupabaseClient}){
  <input required minLength={12} type="password" name="password" autoComplete="new-password" placeholder="رمز فایل، حداقل ۱۲ کاراکتر" className="p-3 rounded-xl text-slate-900 bg-white border"/>
  <input required type="password" name="repeat" autoComplete="new-password" placeholder="تکرار رمز" className="p-3 rounded-xl text-slate-900 bg-white border"/>
  <button disabled={busy} className="bg-blue-800 text-white rounded-xl p-3">دانلود بایگانی خصوصی</button><span role="status">{msg}</span></form></details>
+}
+
+function GatewayReview({client,r,refresh}:{client:SupabaseClient,r:Candidate,refresh:()=>void}){
+ const [tracking,set]=useState(''),[msg,say]=useState(''),[busy,lock]=useState(false)
+ const sent=r.gateway==='sent',expired=r.gateway==='expired'
+ async function save(op:string){
+ if(busy||!window.confirm(op==='sent'?'جیبیت پیامک مخصوص همین متقاضی را ارسال کرده است؟':'نتیجه پرداخت، تطبیق چهره، زنده‌سنجی و گفتار همین متقاضی را در جیبیت بررسی و تأیید کرده‌اید؟'))return
+ lock(true)
+ try{
+ const {error,data}=await client.rpc('panah_gateway_review',{candidate_id:r.id,expected_rev:r.rev,operation:op,tracking:tracking.trim()})
+ if(error||data!=='ok')throw Error()
+ refresh()
+ }catch{say('ثبت انجام نشد. شناسه پیگیری، اعتبار دعوت و آخرین وضعیت را بررسی کنید.')}finally{lock(false)}
+ }
+ return <div className="p-4 my-3 rounded-xl border border-current/20 space-y-3"><strong>احراز هویت قرارداد در جیبیت</strong>
+ {r.gateway==='verified'?<p>نتیجه موفق توسط مدیر ثبت شد.</p>:<>
+ <p>{sent?'ارسال پیامک ثبت شده.':expired?'مهلت یک‌ساعته گذشته. اگر فرایند کامل نشده، از جیبیت پیامک جدید بفرستید.':'بعد از تأیید مدارک، برای شماره همین متقاضی در پنل جیبیت پیامک احراز هویت بفرستید.'} <bdi>{r.form['شماره موبایل']}</bdi></p>
+ {!sent&&<><a href="https://dashboard.jibit.ir/app/" target="_blank" rel="noopener noreferrer" className="underline">پنل جیبیت</a>　<button disabled={busy} className="underline" onClick={()=>save('sent')}>ثبت ارسال انجام‌شده در جیبیت</button></>}
+ {(sent||expired)&&<><p>فقط بعد از مشاهده نتیجه موفق در جیبیت، شناسه پیگیری را وارد کنید. لینک پیامک را اینجا قرار ندهید.</p>
+ <input value={tracking} onChange={e=>set(e.target.value)} placeholder="شناسه پیگیری" dir="ltr" className="border rounded-xl bg-transparent p-2 max-w-full"/>
+ <button className="p-2 rounded-xl bg-blue-800 text-white disabled:opacity-50" disabled={busy||!/^[-A-Za-z0-9_]{4,80}$/.test(tracking.trim())} onClick={()=>save('verify')}>ثبت نتیجه موفق</button></>}</>}
+ <p role="status">{msg}</p></div>
 }
