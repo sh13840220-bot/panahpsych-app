@@ -270,7 +270,43 @@ export function Operations({client}:{client:SupabaseClient}){
  </div>
 }
 
-type Candidate={id:string,form:Record<string,string>,approved:string|null,sent:string|null,signed:boolean}
+type Candidate={id:string,form:Record<string,string>,approved:string|null,sent:string|null,signed:boolean,phase:string,rev:number,deadline:string|null,trail:{id:string,kind:string,at_time:string,status:string,body:string,detail:string,subject:string,dest:string,provider:string,fields:string[]}[]}
+const reviewLabels:Record<string,string>={signed:'امضای درمانگر',finalized:'تأیید نهایی مدیریت',pending:'در انتظار بررسی',revised:'اصلاحات ثبت شد',invited:'در انتظار امضا',correction:'درخواست اصلاح',rejected:'رد شده',approved:'تأیید اولیه',invite:'تأیید درخواست و ارسال دعوت‌نامه',resend:'صدور و ارسال دعوت‌نامه جدید',message:'ارسال پیام',cancel:'لغو لینک',email:'اصلاح ایمیل',reject:'رد درخواست',reopen:'بازگشت به بررسی',sending:'در حال ارسال',sent:'پذیرفته‌شده توسط سرویس ایمیل',delivered:'تحویل به سرور گیرنده',delivery_delayed:'تأخیر در تحویل',bounced:'برگشت خورده',suppressed:'ارسال مسدود شده',failed:'ارسال ناموفق',unknown:'تحویل نامشخص',complained:'گزارش هرزنامه'}
+const faTime=(s:string)=>new Date(s).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'})
+const blocked=(r:Candidate)=>r.trail.some(t=>['bounced','complained','suppressed'].includes(t.status)&&t.dest?.toLowerCase().trim()===r.form['ایمیل'].toLowerCase().trim())
+const secondary='rounded-xl border border-current/25 px-3 py-2 text-sm disabled:opacity-50'
+function Review({r,run,busy}:{r:Candidate,run:(op:string,note:string,fields:string[],email:string)=>void,busy:boolean}){
+ const [op,set]=useState('')
+ const invalid=blocked(r)
+ const active=['invited','correction'].includes(r.phase)
+ const actions=r.signed?[]:r.phase==='rejected'?['reopen']:[...(!invalid?[...(r.phase==='correction'?[]:[r.phase==='invited'?'resend':'invite']),'message','correction']:[]),'email',...(active?['cancel']:[]),'reject']
+ return <>
+ {invalid&&<p role="alert" className="my-3 text-red-600">ارسال به این نشانی متوقف شده است. دلیل را در تاریخچه ببینید و ایمیل معتبر را از متقاضی بگیرید.</p>}
+ {active&&!r.signed&&r.deadline&&<p>اعتبار لینک تا {faTime(r.deadline)}</p>}
+ <div className="flex flex-wrap gap-2 my-3">{actions.map(k=><button type="button" className={op===k?'bg-teal-800 text-white rounded-xl px-3 py-2':secondary} key={k} disabled={busy} onClick={()=>set(op===k?'':k)}>{reviewLabels[k]}</button>)}</div>
+ {op&&<form key={op} className="space-y-3 rounded-xl border p-4" onSubmit={e=>{
+ e.preventDefault()
+ const f=new FormData(e.currentTarget),fields=f.getAll('field').map(String),note=String(f.get('note')||'').trim(),email=String(f.get('email')||'').trim()
+ if(op==='correction'&&!fields.length)return alert('دست‌کم یک مورد را انتخاب کنید.')
+ if(['message','correction'].includes(op)&&!note)return alert('متن پیام را بنویسید.')
+ const sends=['invite','resend','message','correction'].includes(op)||(op==='reject'&&note)
+ if(window.confirm(reviewLabels[op]+' برای '+r.form['نام و نام خانوادگی']+'؟\n'+(sends?'ایمیل به '+r.form['ایمیل']+' فرستاده می‌شود.':'ایمیلی ارسال نمی‌شود.')+(active&&op!=='message'?'\nلینک قبلی باطل می‌شود.':'')))run(op,note,fields,email)
+ }}>
+ <strong>{reviewLabels[op]}</strong>
+ {active&&op!=='message'&&<p>لینک قبلی باطل می‌شود. ایمیل قبلی در صندوق گیرنده باقی می‌ماند.</p>}
+ {['invite','resend'].includes(op)&&<p>دعوت‌نامه با لینک هفت‌روزه ارسال می‌شود. استعلام مالکیت و تأیید نهایی قرارداد جداگانه است.</p>}
+ {op==='email'&&<label className="block">نشانی جدید را پس از تأیید هویت وارد کنید. پرونده برای بررسی مجدد برمی‌گردد.<input name="email" type="email" dir="ltr" className="w-full border rounded-lg p-2 bg-transparent" required defaultValue={r.form['ایمیل']}/></label>}
+ {op==='correction'&&<fieldset><legend>فقط موارد انتخابی برای اصلاح باز می‌شوند.</legend><div className="grid gap-2 sm:grid-cols-2">{Object.keys(r.form).filter(k=>!['Timestamp','ایمیل'].includes(k)).map(k=><label key={k}><input type="checkbox" name="field" value={k}/> {k}</label>)}</div></fieldset>}
+ {['message','correction','reject'].includes(op)&&<label className="block">{op==='reject'?'دلیل اختیاری برای متقاضی؛ اگر خالی باشد ایمیلی نمی‌فرستیم.':'متن پیام برای متقاضی'}<textarea name="note" rows={4} maxLength={3000} required={op!=='reject'} className="block w-full border rounded-xl p-3 bg-transparent"/></label>}
+ <button type="submit" className="px-4 py-2 bg-teal-800 text-white rounded-xl" disabled={busy}>{busy?'در حال ثبت…':'تأیید و اجرا'}</button> <button type="button" disabled={busy} onClick={()=>set('')}>انصراف</button>
+ </form>}
+ <h4 className="mt-5 font-bold">تاریخچه و متن ایمیل‌ها</h4>
+ {r.trail.map(t=><details key={t.id} className="border-b border-current/20 py-3"><summary className="cursor-pointer">{reviewLabels[t.kind]} · {faTime(t.at_time)} {t.status&&' · '+(reviewLabels[t.status]||t.status)}</summary>
+ <bdi>{t.dest}</bdi><p>{t.subject}</p><p className="text-red-600">{t.detail}</p><p>{t.fields?.join('، ')}</p><div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{t.body}</div>
+ {t.provider&&<a href={'https://resend.com/emails/'+t.provider} target="_blank" rel="noopener noreferrer" className="underline">مشاهده نسخه اصلی در Resend</a>}</details>)}
+ <p className="text-sm mt-2">ثبت درخواست · <bdi>{r.form.Timestamp}</bdi></p>
+ </>
+}
 function numeric(value:string){
  return String(value||'').replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)).replace(/[\s-]/g,'')
 }
@@ -292,20 +328,28 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
  const [msg,message]=useState(''),[busy,lock]=useState(false),[version,reload]=useState(0)
  useEffect(()=>{
   let active=true
-  setRows(null)
+
   client.rpc('panah_applications').then(({data,error})=>{
    if(active){if(error)message('دریافت فرم‌ها ناموفق بود. دوباره تلاش کنید.');else setRows(data)}
   })
   return ()=>{active=false}
  },[client,rev,version])
- async function approve(r:Candidate){
-  if(busy||!window.confirm((r.approved?'ارسال مجدد دعوت‌نامه برای ':'تأیید درخواست و ارسال دعوت‌نامه برای ')+r.form['نام و نام خانوادگی']+'؟\nمالکیت بانکی و عضویت نظام هنوز استعلام نشده‌اند.'))return
-  lock(true)
-  try{
-   const {error,data}=await client.functions.invoke('owner-invite',{body:{candidate:r.id}})
-   message(error||!data?.ok?'ارسال تأیید نشد. وضعیت پرونده را بررسی کنید.':'دعوت‌نامه به سرویس ایمیل تحویل شد.')
-  }catch{message('ارتباط قطع شد. وضعیت ارسال را بررسی کنید.')}
-  finally{lock(false);reload(v=>v+1)}
+ async function run(r:Candidate,operation:string,note:string,selected:string[],recipient:string){
+ if(busy)return
+ lock(true)
+ try{
+ const {error}=await client.functions.invoke('owner-invite',{body:{candidate:r.id,revision:r.rev,operation,note,selected,recipient}})
+ if(error){
+ const why=await error.context?.json?.().catch(()=>null)
+ message(({duplicate:'این ایمیل قبلاً استفاده شده است.',same:'آدرس تغییری نکرده است.',blocked:'ارسال به این نشانی مسدود است.',email:'نشانی ایمیل معتبر نیست.',stale:'پرونده تغییر کرده است. دوباره بررسی کنید.'} as Record<string,string>)[why?.reason]||'عملیات کامل نشد. پیش از تلاش دوباره تاریخچه را بررسی کنید.')
+ }else message('عملیات ثبت شد. وضعیت تحویل ایمیل را با تازه‌سازی تاریخچه بررسی کنید.')
+ }catch{message('ارتباط قطع شد. وضعیت را از تاریخچه بررسی کنید.')}
+ finally{lock(false);reload(v=>v+1)}
+ }
+ async function file(id:string){
+ const {data,error}=await client.rpc('partner_file',{file_id:id})
+ if(error||!data)return message('دریافت مدرک ممکن نشد.')
+ const a=document.createElement('a');a.href=data;a.download='document.'+(data.startsWith('data:image/png')?'png':data.startsWith('data:image/jpeg')?'jpg':'pdf');a.click()
  }
  return <div dir="rtl" className="space-y-4">
   <p>بررسی اولیه فقط ساختار شماره‌ها را می‌سنجد. مالکیت کارت و شبا و اعتبار عضویت نظام هنوز استعلام نشده‌اند.</p>
@@ -313,17 +357,18 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
   {!rows&&!msg&&<p>در حال دریافت فرم‌ها…</p>}
   {rows?.length===0&&<p>درخواستی ثبت نشده است.</p>}
   {rows?.map(r=><details key={r.id} className="rounded-2xl border border-current/20 p-4">
-   <summary className="cursor-pointer font-bold">{r.form['نام و نام خانوادگی']} · {r.form['شهر محل فعالیت']} · {r.signed?'قرارداد ثبت شد':r.sent?'دعوت‌نامه ارسال شد':r.approved?'تأیید شده، ارسال نامشخص':'در انتظار بررسی'}</summary>
+   <summary className="cursor-pointer font-bold">{r.form['نام و نام خانوادگی']} · {r.form['شهر محل فعالیت']} · {r.signed?'قرارداد ثبت شد':blocked(r)?'ایمیل برگشتی یا مسدود':reviewLabels[r.phase]}</summary>
    <dl className="my-4">{Object.entries(r.form).map(([k,v])=>{
     const ok=formatCheck(k,v)
     return <div key={k} className="grid gap-1 border-b border-current/10 py-3 sm:grid-cols-3">
      <dt className="opacity-75">{k==='Timestamp'?'زمان ثبت':k}</dt>
      <dd className="sm:col-span-2 whitespace-pre-wrap break-words" style={{overflowWrap:'anywhere'}}>
-      {/^https:\/\/drive\.google\.com\//.test(v)?v.split(/,\s*/).map((u,i)=>/^https:\/\/drive\.google\.com\//.test(u)&&<a key={i} href={u} target="_blank" rel="noopener noreferrer" className="underline ml-3">مشاهده مدرک {i+1}</a>):<bdi>{v||'—'}</bdi>}
+      {v.startsWith('private:')?<button className="underline" onClick={()=>file(v.slice(8))}>دریافت مدرک اصلاح‌شده</button>:/^https:\/\/drive\.google\.com\//.test(v)?v.split(/,\s*/).map((u,i)=>/^https:\/\/drive\.google\.com\//.test(u)&&<a key={i} href={u} target="_blank" rel="noopener noreferrer" className="underline ml-3">مشاهده مدرک {i+1}</a>):<bdi>{v||'—'}</bdi>}
       {ok!==null&&<small className="block font-bold">{ok?'ساختار قابل قبول · استعلام نشده':'نیاز به بررسی ساختار شماره'}</small>}
      </dd></div>
    })}</dl>
-   {r.signed?<button onClick={contracts}>بررسی در بخش قراردادها</button>:!r.sent&&<button className="rounded-xl bg-teal-700 text-white px-4 py-3" disabled={busy} onClick={()=>approve(r)}>{busy?'در حال ارسال…':r.approved?'تلاش دوباره برای ارسال دعوت‌نامه':'تأیید درخواست و ارسال دعوت‌نامه قرارداد'}</button>}
+   {r.signed&&<button onClick={contracts}>بررسی در بخش قراردادها</button>}
+   <Review key={r.rev} r={r} busy={busy} run={(...args)=>run(r,...args)}/>
   </details>)}
  </div>
 }
