@@ -377,14 +377,13 @@ function Checks({client,r}:{client:SupabaseClient,r?:Candidate}){
  setPending(kind)
  let msg='ارتباط برقرار نشد. دوباره تلاش کنید.'
  try{
- const {data,error}=await client.functions.invoke('panah-jibit',{body:{kind,id:r?.id,number:kind==='registry'?member:undefined,birthDate:['card','iban'].includes(kind)&&!birth?date:undefined}})
+ const {data,error}=await client.functions.invoke('panah-jibit',{body:{kind,id:r?.id,birthDate:['card','iban'].includes(kind)&&!birth?date:undefined}})
  const d=data||await error?.context?.json?.().catch(()=>null)
  const messages:Record<string,string>={connected:'توکن دریافت شد. استعلام بانکی انجام نشد.',matched:'مطابقت دارد',mismatch:'مغایرت دارد',keys_missing:'کلیدهای جیبیت تنظیم نشده‌اند',timeout:'مهلت ارتباط تمام شد. نتیجه نامشخص است.',denied:'دسترسی مدیریت را بررسی کنید',birth_date_required:'تاریخ تولد شمسی معتبر لازم است',invalid_bank_input:'شماره بانکی را بررسی کنید',invalid_code:'کد ملی را بررسی کنید',invalid_mobile:'شماره موبایل را بررسی کنید',invalid_member:'شماره عضویت را بررسی کنید',not_found:'نتیجه قطعی دریافت نشد. سامانه رسمی را بررسی کنید.'}
  if(kind==='registry'&&d?.status==='found'){
- const norm=(s:string)=>s.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]/g,'')
- const same=norm(d.name)===norm(r!.form['نام و نام خانوادگی'])
+ const same=d.same===true
  const types=['تخصصی','تخصصی جدید','ملی'].filter((_,i)=>d.licenses[i]===true)
- msg='نام ثبت‌شده برای این شماره: '+d.name+' — '+(same?'نام مطابق است':'نام متفاوت است، بررسی دستی لازم است')+' · '+(types.length?'در فیلتر پروانه '+types.join('، ')+' یافت شد. تاریخ اعتبار را جداگانه بررسی کنید.':'وضعیت پروانه قطعی نیست.')
+ msg='شماره عضویت یافت شد · '+(same?'نام مطابق است':'نام متفاوت است، بررسی دستی لازم است')+' · '+(types.length?'در فیلتر پروانه '+types.join('، ')+' یافت شد. تاریخ اعتبار را جداگانه بررسی کنید.':'وضعیت پروانه قطعی نیست.')
  }else if(messages[d?.status])msg=messages[d.status]
  else if(/^(token|provider)_http_\d+$/.test(d?.status))msg='خطای '+(d.status.startsWith('token')?'دریافت توکن':'استعلام')+' جیبیت '+d.status.slice(-3)
  }catch{}
