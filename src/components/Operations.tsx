@@ -271,20 +271,33 @@ export function Operations({client}:{client:SupabaseClient}){
 }
 
 type Candidate={manual_ticket:string|null,id:string,form:Record<string,string>,approved:string|null,sent:string|null,signed:boolean,phase:string,rev:number,deadline:string|null,trail:{id:string,kind:string,at_time:string,status:string,body:string,detail:string,subject:string,dest:string,provider:string,fields:string[]}[]}
-const reviewLabels:Record<string,string>={signed:'امضای درمانگر',finalized:'تأیید نهایی مدیریت',pending:'در انتظار بررسی',revised:'اصلاحات ثبت شد',invited:'در انتظار امضا',correction:'ثبت مشکل و درخواست اصلاح',offline:'ثبت مشکل ایمیل',rejected:'رد شده',approved:'تأیید اولیه',invite:'تأیید درخواست و ارسال دعوت‌نامه',resend:'ارسال مجدد دعوت‌نامه',message:'ارسال پیام',cancel:'لغو لینک',email:'تغییر ایمیل توسط مدیر',reject:'رد درخواست',reopen:'بازگشت به بررسی',sending:'در حال ارسال',sent:'پذیرفته‌شده توسط سرویس ایمیل',delivered:'تحویل به سرور گیرنده',delivery_delayed:'تأخیر در تحویل',bounced:'برگشت خورده',suppressed:'ارسال مسدود شده',failed:'ارسال ناموفق',unknown:'تحویل نامشخص',complained:'گزارش هرزنامه'}
+const reviewLabels:Record<string,string>={signed:'امضای درمانگر',finalized:'تأیید نهایی مدیریت',pending:'در انتظار بررسی',revised:'اصلاحات ثبت شد',invited:'در انتظار امضا',correction:'ثبت مشکل و درخواست اصلاح',offline:'ثبت مشکل با لینک خصوصی',rejected:'رد شده',approved:'تأیید اولیه',invite:'تأیید درخواست و ارسال دعوت‌نامه',resend:'ارسال مجدد دعوت‌نامه',message:'ارسال پیام',cancel:'لغو لینک',email:'تغییر ایمیل توسط مدیر',reject:'رد درخواست',reopen:'بازگشت به بررسی',sending:'در حال ارسال',sent:'پذیرفته‌شده توسط سرویس ایمیل',delivered:'تحویل به سرور گیرنده',delivery_delayed:'تأخیر در تحویل',bounced:'برگشت خورده',suppressed:'ارسال مسدود شده',failed:'ارسال ناموفق',unknown:'تحویل نامشخص',complained:'گزارش هرزنامه'}
 const faTime=(s:string)=>new Date(s).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'})
 const blocked=(r:Candidate)=>r.trail.some(t=>['bounced','complained','suppressed'].includes(t.status)&&t.dest?.toLowerCase().trim()===r.form['ایمیل'].toLowerCase().trim())
 const secondary='rounded-xl border border-current/25 px-3 py-2 text-sm disabled:opacity-50'
+function contactNumber(raw:string){
+ const value=numeric(raw).replace(/[()\u200e\u200f]/g,'').replace(/^00/,'+')
+ if(/^0?9\d{9}$/.test(value))return '98'+value.slice(-10)
+ if(/^\+?980?9\d{9}$/.test(value))return '98'+value.slice(-10)
+ if(/^\+(?!98)[1-9]\d{7,14}$/.test(value))return value.slice(1)
+ return ''
+}
 function Review({r,run,busy}:{r:Candidate,run:(op:string,note:string,fields:string[],email:string)=>void,busy:boolean}){
  const [op,set]=useState('')
  const invalid=blocked(r)
+ const [manual,choose]=useState(invalid)
+ const manualMode=manual||invalid
+ const number=contactNumber(r.form['شماره موبایل'])
+ const [call,showCall]=useState(false)
  const active=['invited','correction'].includes(r.phase)
  const [copied,mark]=useState(false)
  const latest=r.trail.find(t=>t.status&&t.dest?.toLowerCase().trim()===r.form['ایمیل'].toLowerCase().trim())
  const fail=r.trail.find(t=>['bounced','suppressed','complained'].includes(t.status)&&t.dest?.toLowerCase().trim()===r.form['ایمیل'].toLowerCase().trim())
  const fixUrl=r.manual_ticket?'https://contract.panahpsych.ir/#fix='+r.manual_ticket:''
+ const followup=r.phase==='correction'&&!!r.deadline&&Date.parse(r.deadline)-Date.now()<=6*86400000
+ const draft='سلام، وقت بخیر. از طرف پناه پیام می‌دهیم. برای ادامه بررسی درخواست همکاری، لطفاً اطلاعات مشخص‌شده را از طریق لینک اختصاصی زیر اصلاح کنید. این لینک را در اختیار دیگران نگذارید.\n'+fixUrl
  const revised=r.trail.some(t=>t.kind==='invite'||t.kind==='resend')
- const actions=r.signed?[]:r.phase==='rejected'?['reopen']:[...(invalid?['offline']:['correction','message',...(r.phase==='correction'?[]:[r.phase==='invited'?'resend':'invite'])]),'email',...(active?['cancel']:[]),'reject']
+ const actions=r.signed?[]:r.phase==='rejected'?['reopen']:['correction',...(invalid?[]:['message',...(r.phase==='correction'?[]:[r.phase==='invited'?'resend':'invite'])]),'email',...(active?['cancel']:[]),'reject']
  return <>
  <p dir="ltr" style={{textAlign:'right',overflowWrap:'anywhere'}}>{r.form['ایمیل']}</p>
  {fail?<div role="alert" style={{background:'#fff1ed',color:'#872719',borderRadius:12,padding:12,margin:'12px 0'}}>
@@ -292,28 +305,41 @@ function Review({r,run,busy}:{r:Candidate,run:(op:string,note:string,fields:stri
  <p>{fail.detail||'تحویل به این نشانی ممکن نیست.'}</p>
  <p>برای ارسال مجدد ابتدا ایمیل را تغییر دهید یا لینک اصلاح را از راه دیگری به متقاضی بدهید.</p>
  </div>:latest&&<p role="status">Resend · {reviewLabels[latest.status]||latest.status} · {faTime(latest.at_time)} {latest.detail}</p>}
- {fixUrl&&<div className="space-y-2 p-3 border rounded-xl"><strong>لینک خصوصی اصلاح · یک‌بارمصرف</strong><p>لینک را فقط برای خود متقاضی از طریق پیامک یا واتساپ بفرستید. پس از اصلاح، نشانی جدید را با متقاضی بررسی کنید.</p>
+ {!r.signed&&r.phase!=='rejected'&&(invalid||r.phase==='correction'||op==='correction')&&<div className="my-3 space-y-2">
+ <p>شماره فرم · <bdi>{r.form['شماره موبایل']||'ثبت نشده'}</bdi></p>
+ {(call||followup||!number)&&<p role="alert" style={{background:'#fff2d6',padding:10,color:'#704412',borderRadius:10}}>{!number?'شماره قابل استفاده نیست. شماره را بررسی و تلفنی پیگیری کنید.':followup?'هنوز اصلاحی ثبت نشده. تلفنی پیگیری کنید.':'اگر واتساپ در دسترس نبود، تلفنی اطلاع بدهید.'}</p>}
+ {number&&<a className="underline" href={'tel:+'+number}>تماس تلفنی</a>}
+ </div>}
+ {fixUrl&&<div className="space-y-2 p-3 border rounded-xl"><strong>لینک خصوصی اصلاح · یک‌بارمصرف</strong>
+ {number&&<><button type="button" style={{display:'block',background:'#166448',color:'white'}} onClick={()=>{
+ showCall(true)
+ window.open('https://wa.me/'+number+'?text='+encodeURIComponent(draft),'_blank','noopener,noreferrer')
+ }}>باز کردن واتساپ با متن آماده</button><small>پیش از زدن ارسال در واتساپ، شماره را تأیید کنید. وضعیت عضویت و تحویل از طریق این دکمه قابل تشخیص نیست.</small></>}<p>لینک را فقط برای خود متقاضی از طریق پیامک یا واتساپ بفرستید. پس از اصلاح، نشانی جدید را با متقاضی بررسی کنید.</p>
  <input aria-label="لینک اصلاح" className="block w-full" dir="ltr" readOnly value={fixUrl} onFocus={e=>e.target.select()}/>
  <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(fixUrl);mark(true)}catch{alert('لینک را از کادر بالا کپی کنید.')}}}>{copied?'کپی شد':'کپی لینک اصلاح'}</button></div>}
   {active&&!r.signed&&r.deadline&&<p>اعتبار لینک تا {faTime(r.deadline)}</p>}
- <div className="flex flex-wrap gap-2 my-3">{actions.map(k=><button type="button" style={k==='offline'||k==='correction'||op===k?{background:'#20301e',color:'#fff'}:{}} className={op===k?'bg-teal-800 text-white rounded-xl px-3 py-2':secondary} key={k} disabled={busy} onClick={()=>set(op===k?'':k)}>{k==='invite'&&revised?'تأیید و ارسال مجدد دعوت‌نامه':k==='offline'&&fixUrl?'صدور مجدد لینک اصلاح':reviewLabels[k]}</button>)}</div>
+ <div className="flex flex-wrap gap-2 my-3">{actions.map(k=><button type="button" style={k==='offline'||k==='correction'||op===k?{background:'#20301e',color:'#fff'}:{}} className={op===k?'bg-teal-800 text-white rounded-xl px-3 py-2':secondary} key={k} disabled={busy} onClick={()=>{choose(invalid);set(op===k?'':k)}}>{k==='correction'?'ثبت مشکل':k==='invite'&&revised?'تأیید و ارسال مجدد دعوت‌نامه':k==='offline'&&fixUrl?'صدور مجدد لینک اصلاح':reviewLabels[k]}</button>)}</div>
  {op&&<form key={op} className="space-y-3 rounded-xl border p-4" onSubmit={e=>{
  e.preventDefault()
  const f=new FormData(e.currentTarget),fields=f.getAll('field').map(String),note=String(f.get('note')||'').trim(),email=String(f.get('email')||'').trim()
- if(op==='offline')fields.push('ایمیل')
+ const action=op==='correction'&&manualMode?'offline':op
  if(op==='correction'&&!fields.length)return alert('دست‌کم یک مورد را انتخاب کنید.')
  if(['message','correction','offline'].includes(op)&&!note)return alert('متن پیام را بنویسید.')
- const sends=['invite','resend','message','correction'].includes(op)||(op==='reject'&&note)
- if(window.confirm(reviewLabels[op]+' برای '+r.form['نام و نام خانوادگی']+'؟\n'+(sends?'ایمیل به '+r.form['ایمیل']+' فرستاده می‌شود.':'ایمیلی ارسال نمی‌شود.')+(active&&op!=='message'?'\nلینک قبلی باطل می‌شود.':'')))run(op,note,fields,email)
+ const sends=['invite','resend','message','correction'].includes(action)||(op==='reject'&&note)
+ if(window.confirm(reviewLabels[action]+' برای '+r.form['نام و نام خانوادگی']+'؟\n'+(sends?'ایمیل به '+r.form['ایمیل']+' فرستاده می‌شود.':'ایمیلی ارسال نمی‌شود.')+(active&&op!=='message'?'\nلینک قبلی باطل می‌شود.':'')))run(action,note,fields,email)
  }}>
  <strong>{reviewLabels[op]}</strong>
  {active&&op!=='message'&&<p>لینک قبلی باطل می‌شود. ایمیل قبلی در صندوق گیرنده باقی می‌ماند.</p>}
  {['invite','resend'].includes(op)&&<p>دعوت‌نامه با لینک هفت‌روزه ارسال می‌شود. استعلام مالکیت و تأیید نهایی قرارداد جداگانه است.</p>}
  {op==='email'&&<label className="block">نشانی جدید را پس از تأیید هویت وارد کنید. پرونده برای بررسی مجدد برمی‌گردد.<input name="email" type="email" dir="ltr" className="w-full border rounded-lg p-2 bg-transparent" required defaultValue={r.form['ایمیل']}/></label>}
- {op==='offline'&&<p>با ثبت مشکل، لینک اصلاح ایمیل آمادهٔ کپی می‌شود. هیچ ایمیلی به نشانی نامعتبر فرستاده نمی‌شود.</p>}
- {op==='correction'&&<fieldset><legend>فقط موارد انتخابی برای اصلاح باز می‌شوند.</legend><div className="grid gap-2 sm:grid-cols-2">{Object.keys(r.form).filter(k=>!['Timestamp','ایمیل'].includes(k)).map(k=><label key={k}><input type="checkbox" name="field" value={k}/> {k}</label>)}</div></fieldset>}
- {(['message','correction','offline'].includes(op)||(op==='reject'&&!invalid))&&<label className="block">{op==='reject'?'دلیل اختیاری برای متقاضی؛ اگر خالی باشد ایمیلی نمی‌فرستیم.':'متن پیام برای متقاضی'}<textarea defaultValue={op==='offline'?'دعوت‌نامه به آدرس ثبت‌شده تحویل نشد. لطفاً نشانی صحیح ایمیل خود را وارد کنید.':''} name="note" rows={4} maxLength={3000} required={op!=='reject'} className="block w-full border rounded-xl p-3 bg-transparent"/></label>}
- <button type="submit" className="px-4 py-2 bg-teal-800 text-white rounded-xl" disabled={busy}>{busy?'در حال ثبت…':op==='offline'?'ثبت مشکل و ساخت لینک اصلاح':op==='correction'?'ارسال درخواست اصلاح':'تأیید و اجرا'}</button> <button type="button" disabled={busy} onClick={()=>set('')}>انصراف</button>
+ {op==='correction'&&<>
+ <fieldset><legend>روش اطلاع‌رسانی</legend>
+ <label className="block"><input type="radio" name="channel" disabled={invalid} checked={!manualMode} onChange={()=>choose(false)}/> ایمیل {invalid?'(نشانی مسدود است)':''}</label>
+ <label className="block"><input type="radio" name="channel" checked={manualMode} onChange={()=>choose(true)}/> واتساپ یا لینک خصوصی</label></fieldset>
+ {manualMode&&<p>پس از ثبت، لینک اصلاح و دکمه واتساپ ظاهر می‌شوند. متن توضیح فقط در صفحهٔ خصوصی اصلاح نمایش داده می‌شود.</p>}
+ <fieldset><legend>موارد نیازمند اصلاح را انتخاب کنید.</legend><div className="grid gap-2 sm:grid-cols-2">{Object.keys(r.form).filter(k=>k!=='Timestamp'&&(manualMode||k!=='ایمیل')).map(k=><label key={k}><input type="checkbox" name="field" defaultChecked={invalid&&k==='ایمیل'} value={k}/> {k}</label>)}</div></fieldset></>}
+  {(['message','correction','offline'].includes(op)||(op==='reject'&&!invalid))&&<label className="block">{op==='reject'?'دلیل اختیاری برای متقاضی؛ اگر خالی باشد ایمیلی نمی‌فرستیم.':'متن پیام برای متقاضی'}<textarea defaultValue={op==='correction'&&invalid?'دعوت‌نامه به آدرس ثبت‌شده تحویل نشد. لطفاً نشانی صحیح ایمیل خود را وارد کنید.':''} name="note" rows={4} maxLength={3000} required={op!=='reject'} className="block w-full border rounded-xl p-3 bg-transparent"/></label>}
+ <button type="submit" className="px-4 py-2 bg-teal-800 text-white rounded-xl" disabled={busy}>{busy?'در حال ثبت…':op==='correction'&&manualMode?'ثبت مشکل و ساخت لینک اصلاح':op==='correction'?'ارسال درخواست اصلاح':'تأیید و اجرا'}</button> <button type="button" disabled={busy} onClick={()=>set('')}>انصراف</button>
  </form>}
  <details className="my-4"><summary className="cursor-pointer font-bold">تاریخچه و متن ایمیل‌ها</summary>
  {r.trail.map(t=><details key={t.id} className="border-b border-current/20 py-3"><summary className="cursor-pointer">{reviewLabels[t.kind]} · {faTime(t.at_time)} {t.status&&' · '+(reviewLabels[t.status]||t.status)}</summary>
@@ -361,7 +387,7 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
  try{
  if(operation==='offline'){
  const {error}=await client.rpc('partner_action_v2',{candidate_id:r.id,expected_rev:r.rev,operation,note,selected,recipient:''})
- message(error?'ساخت لینک انجام نشد. وضعیت پرونده را بررسی کنید.':'لینک اصلاح آماده است. از دکمهٔ کپی لینک در پرونده استفاده کنید.')
+ message(error?'ساخت لینک انجام نشد. وضعیت پرونده را بررسی کنید.':'لینک اصلاح آماده است. واتساپ را باز کنید یا لینک را کپی کنید.')
  return
  }
  const {error}=await client.functions.invoke('owner-invite',{body:{candidate:r.id,revision:r.rev,operation,note,selected,recipient}})
