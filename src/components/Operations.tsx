@@ -438,6 +438,7 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
  const a=document.createElement('a');a.href=data;a.download='document.'+(data.startsWith('data:image/png')?'png':data.startsWith('data:image/jpeg')?'jpg':'pdf');a.click()
  }
  return <div dir="rtl" className="space-y-4">
+  <Backup client={client}/>
   <Checks client={client}/>
   {msg&&<p role="status">{msg}</p>}
   {!rows&&!msg&&<p>در حال دریافت فرم‌ها…</p>}
@@ -447,12 +448,13 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
    <Checks {...{key:r.id+':'+r.rev,client,r}}/>
    <Review {...{key:r.rev}} r={r} busy={busy} run={(...args)=>run(r,...args)}/>
    <details><summary className="cursor-pointer font-bold">مشاهده فرم کامل و مدارک</summary>
-   <dl className="my-4">{Object.entries(r.form as Record<string,string>).map(([k,v])=>{
+   <dl className="my-4">{Object.entries(r.form as Record<string,string>).sort(([a],[b])=>groupFor(a).localeCompare(groupFor(b),'fa')).map(([k,v],index,entries)=>{
     const ok=formatCheck(k,v)
     return <div key={k} className="grid gap-1 border-b border-current/10 py-3 sm:grid-cols-3">
+     {(!index||groupFor(entries[index-1][0])!==groupFor(k))&&<dt className="sm:col-span-3 font-bold pt-2">{groupFor(k)}</dt>}
      <dt className="opacity-75">{k==='Timestamp'?'زمان ثبت':k}</dt>
      <dd className="sm:col-span-2 whitespace-pre-wrap break-words" style={{overflowWrap:'anywhere'}}>
-      {v.startsWith('private:')?<button className="underline" onClick={()=>file(v.slice(8))}>دریافت مدرک اصلاح‌شده</button>:/^https:\/\/drive\.google\.com\//.test(v)?v.split(/,\s*/).map((u,i)=>/^https:\/\/drive\.google\.com\//.test(u)&&<a key={i} href={u} target="_blank" rel="noopener noreferrer" className="underline ml-3">مشاهده مدرک {i+1}</a>):<bdi>{v||'—'}</bdi>}
+      {v.startsWith('private:')?<button className="underline" onClick={()=>file(v.slice(8))}>دریافت مدرک</button>:/^https:\/\/drive\.google\.com\//.test(v)?v.split(/,\s*/).map((u,i)=>/^https:\/\/drive\.google\.com\//.test(u)&&<a key={i} href={u} target="_blank" rel="noopener noreferrer" className="underline ml-3">مشاهده مدرک {i+1}</a>):<bdi>{v||'—'}</bdi>}
       {ok!==null&&<small className="block font-bold">{ok?'ساختار قابل قبول':'نیاز به بررسی ساختار شماره'}</small>}
      </dd></div>
    })}</dl>
@@ -460,4 +462,76 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
    {r.signed&&<button onClick={contracts}>بررسی در بخش قراردادها</button>}
   </article>)}
  </div>
+}
+
+function groupFor(key:string){
+ if(/آپلود|تصویر|فایل/.test(key))return 'مدارک'
+ if(/شبا|شماره کارت|تعرفه/.test(key))return 'اطلاعات مالی'
+ if(/استعلام|تطبیق|بررسی/.test(key))return 'نتایج استعلام'
+ if(/دانشگاه|مدرک|رشته|سابقه|تخصص|مشاوره|نظام|شهر/.test(key))return 'مشخصات حرفه‌ای'
+ return 'مشخصات و ارتباط'
+}
+const viewer = `<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>پناه | بایگانی خصوصی</title><style>body{font:16px/2 Tahoma;max-width:800px;margin:6vh auto;padding:18px;background:#eff5fa;color:#143556}input,button,details{padding:12px;border:1px solid #ccc;border-radius:12px;margin:6px;background:white;font:inherit;overflow-wrap:anywhere}button,summary{cursor:pointer}a{display:block;color:#154996}</style>
+<h2>پناه · بایگانی خصوصی همکاری</h2><section><input type="password" placeholder="رمز بایگانی" autocomplete="off"><button>باز کردن</button></section><p></p><main></main>
+<script>
+const bytes=v=>Uint8Array.from(atob(v),c=>c.charCodeAt(0)),q=s=>document.querySelector(s)
+q('button').onclick=async()=>{
+try{
+const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(q('input').value),'PBKDF2',false,['deriveKey'])
+const aes=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes('SALT_VALUE'),iterations:600000,hash:'SHA-256'},key,{name:'AES-GCM',length:256},false,['decrypt'])
+const data=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes('IV_VALUE')},aes,bytes('DATA_VALUE'))))
+q('section').remove();q('p').textContent=data.date+' · '+data.records.length+' پرونده · برای مشاهده فایل‌های قدیمی گوگل به اینترنت نیاز دارید.'
+for(const r of data.records){
+const d=document.createElement('details'),s=document.createElement('summary');s.textContent=r.form['نام و نام خانوادگی']+' · '+r.phase;d.append(s)
+for(const [k,v] of Object.entries({...r.form,'شناسه':r.id,'زمان تأیید':r.approved,'قرارداد امضا شد':r.signed?'بله':'خیر'})){
+const t=document.createElement('div');t.textContent=k+' — '+(v||'—');d.append(t)
+if(typeof v==='string'&&v.startsWith('private:')&&data.files[v]){const a=document.createElement('a');a.textContent='ذخیره '+k;a.href=data.files[v];a.download=k+(a.href.startsWith('data:image/png')?'.png':a.href.startsWith('data:image/jpeg')?'.jpg':'.pdf');d.append(a)}
+}
+q('main').append(d)
+}
+}catch{q('p').textContent='رمز یا فایل معتبر نیست. فایل را با مرورگر به‌روز باز کنید.'}}
+</script></html>`
+function encode(a:Uint8Array){
+ let v=''
+ for(let i=0;i<a.length;i+=16384)v+=String.fromCharCode(...a.subarray(i,i+16384))
+ return btoa(v)
+}
+export function Backup({client}:{client:SupabaseClient}){
+ const [msg,set]=useState(''),[busy,lock]=useState(false)
+ return <details className="rounded-2xl border border-current/20 p-4"><summary className="cursor-pointer font-bold">پشتیبان رمزدار برای مشاهده آفلاین</summary>
+ <p>اطلاعات درخواست‌ها و مدارک ذخیره‌شده در پناه. مدارک گوگل فقط با لینک ذخیره می‌شوند. شامل خود قراردادها نیست. رمز را جدا نگه دارید، بازیابی نمی‌شود.</p>
+ <form onSubmit={async e=>{
+ e.preventDefault();if(busy)return
+ const form=e.currentTarget,fields=new FormData(form),pass=String(fields.get('password'))
+ if(pass.length<12||pass!==fields.get('repeat'))return set('رمزها باید یکسان و حداقل ۱۲ کاراکتر باشند.')
+ lock(true);set('دریافت پرونده‌ها…')
+ try{
+ const {data,error}=await client.rpc('panah_applications')
+ if(error||!Array.isArray(data))throw Error()
+ const records=data.map(({id,form,phase,approved,signed,rev,sent})=>({id,form,phase,approved,signed,rev,sent}))
+ const files:Record<string,string>={}
+ let size=0
+ for(const r of records)for(const v of Object.values(r.form)){
+ if(typeof v!=='string'||!v.startsWith('private:')||files[v])continue
+ const f=await client.rpc('partner_file',{file_id:v.slice(8)})
+ if(f.error||typeof f.data!=='string'||!/^data:(application\/pdf|image\/(png|jpeg));base64,/.test(f.data))throw Error()
+ size+=f.data.length
+ if(size>60000000)return set('حجم مدارک بیش از ظرفیت خروجی یک‌جا است. فایلی ذخیره نشد.')
+ files[v]=f.data
+ }
+ set('رمزگذاری روی همین دستگاه…')
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),enc=new TextEncoder()
+ const key=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey'])
+ const aes=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},key,{name:'AES-GCM',length:256},false,['encrypt'])
+ const date=new Date().toISOString()
+ const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,enc.encode(JSON.stringify({date,records,files})))
+ const html=viewer.replace('SALT_VALUE',encode(salt)).replace('IV_VALUE',encode(iv)).replace('DATA_VALUE',encode(new Uint8Array(cipher)))
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download='Panah-private-'+date.slice(0,10)+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ form.reset();set('دانلود شروع شد. فایل را در مرورگر باز کنید و با رمز خودتان بررسی کنید.')
+ }catch{set('دریافت همه پرونده‌ها یا رمزگذاری ممکن نشد. خروجی ناقص ذخیره نشد.')}finally{lock(false)}
+ }} className="grid gap-3 mt-4">
+ <input required minLength={12} type="password" name="password" autoComplete="new-password" placeholder="رمز فایل، حداقل ۱۲ کاراکتر" className="p-3 rounded-xl text-slate-900 bg-white border"/>
+ <input required type="password" name="repeat" autoComplete="new-password" placeholder="تکرار رمز" className="p-3 rounded-xl text-slate-900 bg-white border"/>
+ <button disabled={busy} className="bg-blue-800 text-white rounded-xl p-3">دانلود بایگانی خصوصی</button><span role="status">{msg}</span></form></details>
 }
