@@ -444,8 +444,9 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
   {!rows&&!msg&&<p>در حال دریافت فرم‌ها…</p>}
   {rows?.length===0&&<p>درخواستی ثبت نشده است.</p>}
   {rows?.map(r=><article key={r.id} className="rounded-2xl border border-current/20 p-4">
-   <h3 className="font-bold">{r.form['نام و نام خانوادگی']} · {r.form['شهر محل فعالیت']} · {r.signed?'قرارداد ثبت شد':blocked(r)?'ایمیل برگشتی یا مسدود':r.phase==='correction'?'در انتظار اصلاح':reviewLabels[r.phase]}</h3>
+   <h3 className="font-bold">{r.form['نام و نام خانوادگی']} · {r.form['شهر محل فعالیت']} · {r.gateway==='requested'&&!r.signed&&r.phase==='invited'?'درخواست پیامک جیبیت · ':''}{r.signed?'قرارداد ثبت شد':blocked(r)?'ایمیل برگشتی یا مسدود':r.phase==='correction'?'در انتظار اصلاح':reviewLabels[r.phase]}</h3>
    <Checks {...{key:r.id+':'+r.rev,client,r}}/>
+   {r.phase==='invited'&&!r.signed&&<InviteChat key={r.id+':'+r.rev} client={client} r={r}/>}
    {r.phase==='invited'&&r.gateway&&<GatewayReview key={r.id+':'+r.rev} client={client} r={r} refresh={()=>reload(x=>x+1)}/>}
    <Review {...{key:r.rev}} r={r} busy={busy} run={(...args)=>run(r,...args)}/>
    <details><summary className="cursor-pointer font-bold">مشاهده فرم کامل و مدارک</summary>
@@ -551,10 +552,29 @@ function GatewayReview({client,r,refresh}:{client:SupabaseClient,r:Candidate,ref
  }
  return <div className="p-4 my-3 rounded-xl border border-current/20 space-y-3"><strong>احراز هویت قرارداد در جیبیت</strong>
  {r.gateway==='verified'?<p>نتیجه موفق توسط مدیر ثبت شد.</p>:<>
- <p>{sent?'ارسال پیامک ثبت شده.':expired?'مهلت یک‌ساعته گذشته. اگر فرایند کامل نشده، از جیبیت پیامک جدید بفرستید.':'بعد از تأیید مدارک، برای شماره همین متقاضی در پنل جیبیت پیامک احراز هویت بفرستید.'} <bdi>{r.form['شماره موبایل']}</bdi></p>
+ <p>{r.gateway==='requested'?'متقاضی منتظر پیامک است. در پنل جیبیت ارسال کنید و بعد ثبت ارسال را بزنید.':sent?'ارسال پیامک ثبت شده.':expired?'مهلت یک‌ساعته گذشته. اگر فرایند کامل نشده، از جیبیت پیامک جدید بفرستید.':'بعد از تأیید مدارک، برای شماره همین متقاضی در پنل جیبیت پیامک احراز هویت بفرستید.'} <bdi>{r.form['شماره موبایل']}</bdi></p>
  {!sent&&<><a href="https://dashboard.jibit.ir/app/" target="_blank" rel="noopener noreferrer" className="underline">پنل جیبیت</a>　<button disabled={busy} className="underline" onClick={()=>save('sent')}>ثبت ارسال انجام‌شده در جیبیت</button></>}
  {(sent||expired)&&<><p>فقط بعد از مشاهده نتیجه موفق در جیبیت، شناسه پیگیری را وارد کنید. لینک پیامک را اینجا قرار ندهید.</p>
  <input value={tracking} onChange={e=>set(e.target.value)} placeholder="شناسه پیگیری" dir="ltr" className="border rounded-xl bg-transparent p-2 max-w-full"/>
  <button className="p-2 rounded-xl bg-blue-800 text-white disabled:opacity-50" disabled={busy||!/^[-A-Za-z0-9_]{4,80}$/.test(tracking.trim())} onClick={()=>save('verify')}>ثبت نتیجه موفق</button></>}</>}
  <p role="status">{msg}</p></div>
+}
+
+function InviteChat({client,r}:{client:SupabaseClient,r:Candidate}){
+ const number=contactNumber(r.form['واتساپ']||r.form['شماره موبایل']||'')
+ const [busy,lock]=useState(false),[msg,say]=useState('')
+ if(!number)return null
+ async function open(){
+  if(!confirm('لینک خصوصی همین قرارداد برای شماره +'+number+' در واتساپ آماده شود؟ ارسال نهایی با شماست.'))return
+  lock(true)
+  try{
+   const {data,error}=await client.rpc('contract_whatsapp_invite',{candidate_id:r.id,expected_rev:r.rev})
+   if(error||!data)throw Error()
+   const draft='سلام، برای مطالعه و امضای قرارداد همکاری پناه از لینک خصوصی زیر استفاده کنید. لطفاً لینک را در اختیار دیگران قرار ندهید.\nhttps://contract.panahpsych.ir/?invite='+data
+   await navigator.clipboard.writeText(draft)
+   say('متن و لینک خصوصی کپی شد. در گفت‌وگوی متقاضی جای‌گذاری و ارسال کنید.')
+  }catch{say('اعتبار دعوت‌نامه و دسترسی کپی را بررسی کنید.')}finally{lock(false)}
+ }
+ return <div><button disabled={busy} onClick={open} className="underline">آماده‌سازی قرارداد برای واتساپ</button>
+ {msg&&<p role="status">{msg} {msg.includes('کپی شد')&&<a href={'https://wa.me/'+number} target="_blank" rel="noopener noreferrer" className="underline">باز کردن واتساپ</a>}</p>}</div>
 }
