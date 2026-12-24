@@ -64,6 +64,9 @@ export function Operations({client}:{client:SupabaseClient}){
  const [ticketLoading,setTicketLoading]=useState(false);
  const [ticketReply,setTicketReply]=useState('');
  const [ticketError,setTicketError]=useState('');
+ const [activeContract,setActiveContract]=useState<Record<string,any>|null>(null);
+ const [contractLoading,setContractLoading]=useState(false);
+ const [contractError,setContractError]=useState('');
  const dates=!['applications','bank','team','rates','offices','site','push','articles'].includes(area);
  function go(next:string,status=''){
    setArea(next);setPage(0);setTerm('');setState(status);setNotice('');setError('');setData(null);refresh(x=>x+1);
@@ -132,6 +135,51 @@ export function Operations({client}:{client:SupabaseClient}){
    }catch{setTicketError('ارسال پاسخ انجام نشد. دوباره تلاش کنید.')}
    finally{setBusy(false)}
  }
+ async function openContract(r:Row){
+   setActiveContract({id:r.id,full_name:r.title});setContractError('');setContractLoading(true);
+   try{
+     const res=await client.rpc('panah_contract_document',{p_contract_id:r.id});
+     if(res.error||!res.data)throw Error();
+     setActiveContract(res.data);
+   }catch{setContractError('دریافت سند حقوقی قرارداد ممکن نشد.')}
+   finally{setContractLoading(false)}
+ }
+ function printLegalContract(doc:Record<string,any>){
+   const esc=(v:unknown)=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+   const snap=doc.archive?.contract_snapshot||{};
+   const ref=doc.archive?.verification_reference||doc.acceptance?.verification_reference||'—';
+   const vAt=doc.archive?.verified_at||doc.acceptance?.verified_at;
+   const vStr=vAt?new Date(vAt).toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran'}):'—';
+   const cAt=doc.created_at?new Date(doc.created_at).toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran'}):'—';
+   const method=doc.archive?.verification_method==='jibit_biometric'||doc.acceptance?'احراز هویت بایومتریک جیبیت (تطبیق چهره، زنده‌سنجی و ثبت احوال)':doc.archive?.verification_method==='abroad_photo'?'تصویر امضاشده با چهره (بررسی دستی)':'امضای تصویری';
+   const w=window.open('','_blank','noopener,noreferrer');
+   if(!w){alert('پنجره چاپ توسط مرورگر مسدود شد. لطفاً اجازه باز شدن پنجره جدید را بدهید.');return;}
+   w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>سند رسمی قرارداد همکاری پناه - ${esc(doc.full_name)}</title><style>body{font-family:Tahoma,Arial,sans-serif;line-height:1.95;color:#111;max-width:820px;margin:24px auto;padding:0 18px;font-size:13px}h1{font-size:18px;text-align:center;border-bottom:2px solid #222;padding-bottom:10px}h2{font-size:14px;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:18px}.box{border:1px solid #999;border-radius:8px;padding:12px 14px;margin:12px 0;background:#fafafa}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}.hash{font-family:monospace;font-size:11px;word-break:break-all}@media print{body{margin:0;padding:0}.no-print{display:none}}</style></head><body>
+   <div class="no-print" style="margin-bottom:16px"><button onclick="window.print()" style="padding:8px 18px;cursor:pointer">چاپ / ذخیره PDF</button></div>
+   <h1>قرارداد همکاری حرفه‌ای درمانگر با پلتفرم پناه (نسخه ${esc(doc.signed_terms?.version||snap.version||'2.0')})</h1>
+   <div class="box"><strong>گواهی امضای الکترونیکی و بایگانی حقوقی</strong><div class="grid" style="margin-top:8px">
+   <div><strong>روش احراز هویت:</strong> ${esc(method)}</div>
+   <div><strong>شماره گواهی / پیگیری:</strong> <span dir="ltr">${esc(ref)}</span></div>
+   <div><strong>زمان تأیید هویت:</strong> ${esc(vStr)}</div>
+   <div><strong>زمان ثبت قرارداد:</strong> ${esc(cAt)}</div>
+   <div><strong>بازه قرارداد:</strong> ${esc(snap.start_jalali||doc.signed_terms?.starts)} تا ${esc(snap.end_jalali||doc.signed_terms?.ends)}</div>
+   <div><strong>پذیرش آیین‌نامه انضباطی:</strong> تأیید شده ✓</div>
+   </div>${doc.archive?.document_sha256?`<div style="margin-top:8px"><strong>شناسه یکپارچگی سند (SHA-256):</strong> <span class="hash" dir="ltr">${esc(doc.archive.document_sha256)}</span></div>`:''}</div>
+   <div class="box"><strong>طرفین قرارداد</strong><div class="grid" style="margin-top:8px">
+   <div><strong>طرف اول:</strong> پلتفرم پناه (سینا هاشمی · کد ملی 0110597397)</div>
+   <div><strong>نشانی قانونی پناه:</strong> ${esc(doc.signed_terms?.legal_address||snap.legal_address)}</div>
+   <div><strong>طرف دوم:</strong> ${esc(doc.full_name)} (فرزند: ${esc(doc.father_name)})</div>
+   <div><strong>کد ملی:</strong> ${esc(doc.national_id)} · <strong>نظام:</strong> ${esc(doc.medical_id)}</div>
+   <div><strong>موبایل:</strong> ${esc(doc.phone)} · <strong>ایمیل:</strong> ${esc(doc.email)}</div>
+   <div><strong>شبا:</strong> IR${esc(doc.sheba)}</div>
+   <div style="grid-column:1/-1"><strong>نشانی قانونی درمانگر:</strong> ${esc(doc.address)}</div>
+   </div></div>
+   <h2>خلاصه تعهدات و مواد اصلی (۱ تا ۲۵)</h2>
+   <p>۱. موضوع: همکاری درمانگر جهت ارائه خدمات مشاوره و روان‌درمانی به مراجعین معرفی‌شده از سوی پناه؛ مسئولیت علمی و بالینی با درمانگر است. ۲. مدت: یک سال شمسی از تاریخ امضا تا پایان دوره یادشده. ۳. کمیسیون پناه: ۲۲٪ از مبلغ هر جلسه. ۴. تسویه: حداکثر ظرف ۳۰ روز تقویمی به شماره شبای اعلام‌شده. ۵. محرمانگی و عدم دور زدن پلتفرم: تا ۱۲ ماه پس از آخرین جلسه، درمانگر مجاز به پذیرش مراجع پناه خارج از پلتفرم نیست. ۶. کلیه ۲۵ ماده قرارداد نسخه ${esc(doc.signed_terms?.version||snap.version||'2.0')} و ۵ پیوست (از جمله آیین‌نامه انضباطی) مورد پذیرش الکترونیکی طرف دوم قرار گرفته است.</p>
+   ${doc.signature_data?`<div class="box"><strong>تصویر پیوست امضا:</strong><br><img src="${esc(doc.signature_data)}" style="max-height:140px;margin-top:8px"/></div>`:''}
+   </body></html>`);
+   w.document.close();
+ }
  function actions(r:Row){
    const button=(label:string,next:string,extra='')=><button disabled={busy} onClick={()=>act(area==='payments'?'payment':area,r.id,r.state,next,
      label+' برای '+r.title+'؟ '+extra)}>{label}</button>;
@@ -139,7 +187,12 @@ export function Operations({client}:{client:SupabaseClient}){
    if(area==='clients')return r.state==='paused'?button('فعال کردن رزرو','resume'):button('توقف رزرو جدید','paused','نوبت‌های قبلی حفظ می‌شوند.');
    if(area==='team')return r.state==='active'?button('غیرفعال کردن','inactive','ورود و رزرو جدید متوقف می‌شود.'):button('فعال کردن','active');
    if(area==='visits'&&['open','closed'].includes(r.state))return r.state==='open'?button('بستن زمان','closed',date(r.stamp)):button('باز کردن زمان','open',date(r.stamp));
-   if(area==='contracts'&&r.state==='pending')return button('ثبت تأیید قرارداد','approved','فقط پس از بررسی نسخه امضاشده. حساب جدید ساخته نمی‌شود.');
+   if(area==='contracts'){
+     return <>
+       <button disabled={busy} onClick={()=>void openContract(r)}>مستند حقوقی / PDF</button>
+       {r.state==='pending'&&button('ثبت تأیید قرارداد','approved','فقط پس از بررسی نسخه امضاشده و گواهی بایومتریک. حساب جدید ساخته نمی‌شود.')}
+     </>;
+   }
    if(area==='tickets'){
      return <>
        <button disabled={busy} onClick={()=>void openTicket(r)}>مشاهده و پاسخ</button>
@@ -202,7 +255,7 @@ export function Operations({client}:{client:SupabaseClient}){
  {r.stamp&&<small>{date(r.stamp)}</small>}{r.visit&&<p>جلسه · {date(r.visit)}</p>}</div>
  <div>{r.state&&<span className="ops-tag">{nameOf(r.state)}</span>}
  {r.amount!=null&&<p>{num(r.amount)} {area==='tests'?'تکمیل':'تومان'}</p>}
- {r.ref&&<small>{area==='tests'?'کاربر یکتا ':['clients','income'].includes(area)?'نوبت قطعی ':area==='rates'?'دقیقه ':['payments','gateways'].includes(area)?'کد پیگیری ':area==='bugs'?'منبع: ':''}<bdi>{area==='bugs'?nameOf(r.ref):r.ref}</bdi></small>}</div>
+ {r.ref&&<small>{area==='tests'?'کاربر یکتا ':['clients','income'].includes(area)?'نوبت قطعی ':area==='rates'?'دقیقه ':['payments','gateways'].includes(area)?'کد پیگیری ':area==='contracts'?'کد گواهی: ':area==='bugs'?'منبع: ':''}<bdi>{area==='bugs'?nameOf(r.ref):r.ref}</bdi></small>}</div>
  <div className="ops-actions">{actions(r)}</div></article>)}
  {!data.rows?.length&&<p>موردی با این مشخصات پیدا نشد.</p>}
  {(data.count||0)>30&&<div className="ops-tools"><button disabled={!page} onClick={()=>setPage(page-1)}>قبلی</button>{num(page+1)} از {num(Math.ceil(data.count!/30))}<button disabled={(page+1)*30>=data.count!} onClick={()=>setPage(page+1)}>بعدی</button></div>}
@@ -265,6 +318,42 @@ export function Operations({client}:{client:SupabaseClient}){
          <Button type="submit" variant="primary" loading={busy}><Send size={15}/> ارسال پاسخ</Button>
        </div>
      </form>
+   </div>}
+ </Modal>
+ <Modal
+   open={Boolean(activeContract)}
+   onClose={()=>{if(!busy){setActiveContract(null);setContractError('')}}}
+   title={`پرونده حقوقی قرارداد · ${activeContract?.full_name??''}`}
+   closeLabel="بستن"
+   size="lg"
+ >
+   {activeContract&&<div className="space-y-4 text-sm">
+     {contractLoading?<p className="text-[var(--pnh-text-muted)]">در حال دریافت مستندات حقوقی و فایل PDF…</p>:contractError?<Alert tone="error">{contractError}</Alert>:<>
+       <div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] space-y-1.5">
+         <div className="font-bold text-[var(--pnh-text)]">وضعیت احراز هویت و گواهی قانونی</div>
+         <div><strong>روش احراز:</strong> {activeContract.archive?.verification_method==='jibit_biometric'||activeContract.acceptance?'احراز هویت بایومتریک جیبیت ✓':activeContract.archive?.verification_method==='abroad_photo'?'عکس امضادار با چهره':'امضای تصویری'}</div>
+         <div><strong>شماره گواهی جیبیت:</strong> <bdi dir="ltr">{activeContract.archive?.verification_reference||activeContract.acceptance?.verification_reference||'—'}</bdi></div>
+         <div><strong>زمان تأیید هویت:</strong> {date(activeContract.archive?.verified_at||activeContract.acceptance?.verified_at)||'—'}</div>
+         <div><strong>تاریخ ثبت قرارداد:</strong> {date(activeContract.created_at)||'—'}</div>
+         {activeContract.archive?.document_sha256&&<div className="text-xs break-all"><strong>SHA-256:</strong> <bdi dir="ltr">{activeContract.archive.document_sha256}</bdi></div>}
+       </div>
+       <div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+         <div><strong>نام کامل:</strong> {activeContract.full_name}</div>
+         <div><strong>نام پدر:</strong> {activeContract.father_name||'—'}</div>
+         <div><strong>کد ملی:</strong> <bdi dir="ltr">{activeContract.national_id}</bdi></div>
+         <div><strong>شماره نظام:</strong> <bdi dir="ltr">{activeContract.medical_id||'—'}</bdi></div>
+         <div><strong>موبایل:</strong> <bdi dir="ltr">{activeContract.phone||'—'}</bdi></div>
+         <div><strong>ایمیل:</strong> <bdi dir="ltr">{activeContract.email}</bdi></div>
+         <div><strong>شبا:</strong> <bdi dir="ltr">IR{activeContract.sheba||'—'}</bdi></div>
+         <div><strong>بازه قرارداد:</strong> {activeContract.signed_terms?`${activeContract.signed_terms.starts} تا ${activeContract.signed_terms.ends}`:'—'}</div>
+         <div className="sm:col-span-2"><strong>نشانی قانونی:</strong> {activeContract.address||'—'}</div>
+       </div>
+       <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--pnh-divider)]">
+         {activeContract.has_pdf&&activeContract.pdf_data&&<Button type="button" variant="secondary" onClick={()=>{const a=document.createElement('a');a.href=activeContract.pdf_data;a.download=`Panah-Contract-${activeContract.national_id||activeContract.id}.pdf`;a.click()}}>دانلود PDF بایگانی‌شده</Button>}
+         <Button type="button" variant="primary" onClick={()=>printLegalContract(activeContract)}>چاپ / ذخیره PDF رسمی کامل (A4)</Button>
+         <Button type="button" variant="ghost" onClick={()=>setActiveContract(null)}>بستن</Button>
+       </div>
+     </>}
    </div>}
  </Modal>
  </div>
@@ -444,10 +533,10 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
   {!rows&&!msg&&<p>در حال دریافت فرم‌ها…</p>}
   {rows?.length===0&&<p>درخواستی ثبت نشده است.</p>}
   {rows?.map(r=><article key={r.id} className="rounded-2xl border border-current/20 p-4">
-   <h3 className="font-bold">{r.form['نام و نام خانوادگی']} · {r.form['شهر محل فعالیت']} · {r.gateway==='requested'&&!r.signed&&r.phase==='invited'?'درخواست پیامک جیبیت · ':''}{r.signed?'قرارداد ثبت شد':blocked(r)?'ایمیل برگشتی یا مسدود':r.phase==='correction'?'در انتظار اصلاح':reviewLabels[r.phase]}</h3>
+   <h3 className="font-bold">{r.form['نام و نام خانوادگی']} · {r.form['شهر محل فعالیت']} · {r.signed?'قرارداد ثبت شد':blocked(r)?'ایمیل برگشتی یا مسدود':r.phase==='correction'?'در انتظار اصلاح':reviewLabels[r.phase]}</h3>
    <Checks {...{key:r.id+':'+r.rev,client,r}}/>
-   {r.phase==='invited'&&!r.signed&&<InviteChat key={r.id+':'+r.rev} client={client} r={r}/>}
-   {r.phase==='invited'&&r.gateway&&<GatewayReview key={r.id+':'+r.rev} client={client} r={r} refresh={()=>reload(x=>x+1)}/>}
+   {r.phase==='invited'&&!r.signed&&<InviteChat {...{key:'chat:'+r.id+':'+r.rev}} client={client} r={r}/>}
+   {r.phase==='invited'&&r.gateway&&<GatewayReview {...{key:'gw:'+r.id+':'+r.rev}} r={r}/>}
    <Review {...{key:r.rev}} r={r} busy={busy} run={(...args)=>run(r,...args)}/>
    <details><summary className="cursor-pointer font-bold">مشاهده فرم کامل و مدارک</summary>
    <dl className="my-4">{Object.entries(r.form as Record<string,string>).sort(([a],[b])=>groupFor(a).localeCompare(groupFor(b),'fa')).map(([k,v],index,entries)=>{
@@ -538,26 +627,19 @@ export function Backup({client}:{client:SupabaseClient}){
  <button disabled={busy} className="bg-blue-800 text-white rounded-xl p-3">دانلود بایگانی خصوصی</button><span role="status">{msg}</span></form></details>
 }
 
-function GatewayReview({client,r,refresh}:{client:SupabaseClient,r:Candidate,refresh:()=>void}){
- const [tracking,set]=useState(''),[msg,say]=useState(''),[busy,lock]=useState(false)
- const sent=r.gateway==='sent',expired=r.gateway==='expired'
- async function save(op:string){
- if(busy||!window.confirm(op==='sent'?'جیبیت پیامک مخصوص همین متقاضی را ارسال کرده است؟':'نتیجه پرداخت، تطبیق چهره، زنده‌سنجی و گفتار همین متقاضی را در جیبیت بررسی و تأیید کرده‌اید؟'))return
- lock(true)
- try{
- const {error,data}=await client.rpc('panah_gateway_review',{candidate_id:r.id,expected_rev:r.rev,operation:op,tracking:tracking.trim()})
- if(error||data!=='ok')throw Error()
- refresh()
- }catch{say('ثبت انجام نشد. شناسه پیگیری، اعتبار دعوت و آخرین وضعیت را بررسی کنید.')}finally{lock(false)}
- }
- return <div className="p-4 my-3 rounded-xl border border-current/20 space-y-3"><strong>احراز هویت قرارداد در جیبیت</strong>
- {r.gateway==='verified'?<p>نتیجه موفق توسط مدیر ثبت شد.</p>:<>
- <p>{r.gateway==='requested'?'متقاضی منتظر پیامک است. در پنل جیبیت ارسال کنید و بعد ثبت ارسال را بزنید.':sent?'ارسال پیامک ثبت شده.':expired?'مهلت یک‌ساعته گذشته. اگر فرایند کامل نشده، از جیبیت پیامک جدید بفرستید.':'بعد از تأیید مدارک، برای شماره همین متقاضی در پنل جیبیت پیامک احراز هویت بفرستید.'} <bdi>{r.form['شماره موبایل']}</bdi></p>
- {!sent&&<><a href="https://dashboard.jibit.ir/app/" target="_blank" rel="noopener noreferrer" className="underline">پنل جیبیت</a>　<button disabled={busy} className="underline" onClick={()=>save('sent')}>ثبت ارسال انجام‌شده در جیبیت</button></>}
- {(sent||expired)&&<><p>فقط بعد از مشاهده نتیجه موفق در جیبیت، شناسه پیگیری را وارد کنید. لینک پیامک را اینجا قرار ندهید.</p>
- <input value={tracking} onChange={e=>set(e.target.value)} placeholder="شناسه پیگیری" dir="ltr" className="border rounded-xl bg-transparent p-2 max-w-full"/>
- <button className="p-2 rounded-xl bg-blue-800 text-white disabled:opacity-50" disabled={busy||!/^[-A-Za-z0-9_]{4,80}$/.test(tracking.trim())} onClick={()=>save('verify')}>ثبت نتیجه موفق</button></>}</>}
- <p role="status">{msg}</p></div>
+function GatewayReview({r}:{client?:SupabaseClient,r:Candidate,refresh?:()=>void}){
+ const statusText:Record<string,string>={
+  verified:'تأییدشده در درگاه بایومتریک جیبیت ✓',
+  payment_pending:'مرحله تصویر انجام شده؛ در انتظار پرداخت هزینه در جیبیت',
+  pending:'لینک درگاه بایومتریک برای متقاضی صادر شده و در انتظار تکمیل است',
+  failed:'احراز هویت بایومتریک رد شده؛ متقاضی می‌تواند دوباره تلاش کند',
+  expired:'مهلت ۲۰ دقیقه‌ای نشست تمام شده؛ متقاضی می‌تواند دوباره تلاش کند',
+  waiting:'در انتظار شروع احراز هویت بایومتریک توسط متقاضی',
+ };
+ return <div className="p-3.5 my-3 rounded-xl border border-current/20 space-y-1.5 text-sm">
+  <strong>احراز هویت بایومتریک جیبیت (خودکار)</strong>
+  <p className="m-0">{statusText[r.gateway||'waiting']||r.gateway}</p>
+ </div>
 }
 
 function InviteChat({client,r}:{client:SupabaseClient,r:Candidate}){
