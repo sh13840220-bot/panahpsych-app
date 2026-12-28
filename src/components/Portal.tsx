@@ -7,9 +7,11 @@ import {
   BookOpen,
   Bug,
   CalendarCheck2,
+  ClipboardList,
   GraduationCap,
   LogOut,
   Moon,
+  ShieldAlert,
   Sun,
   UserRound,
   UsersRound,
@@ -23,7 +25,13 @@ import './portal.css';
 import { Profile, Bank, type Account } from './Account';
 import { BugReportModal } from './BugReportModal';
 import { enableTherapistWebPush, isPushSupported } from '../lib/webPush';
-import { StatusPill } from '../ui';
+import { Badge, Modal, StatusPill } from '../ui';
+import {
+  ClientAssessmentsPanel,
+  clientHasSafetyFlag,
+  groupAssessmentsByClient,
+  type TherapistAssessmentRow,
+} from './ClientAssessmentsPanel';
 
 const sections = [
   ['profile', 'پروفایل', UserRound, 'عکس و اطلاعات حرفه‌ای'],
@@ -31,7 +39,7 @@ const sections = [
   ['schedule', 'نوبت‌دهی', CalendarCheck2, 'رزروها و ساعت‌های کاری'],
   ['education', 'فعالیت آموزشی', GraduationCap, ''],
   ['research', 'پژوهش', BookOpen, ''],
-  ['clients', 'مراجعین', UsersRound, 'سوابق و یادداشت‌ها'],
+  ['clients', 'مراجعین', UsersRound, 'سوابق، یادداشت‌ها و کارنامه آزمون‌ها'],
 ] as const;
 const statusText = {
   confirmed: 'تأیید شده',
@@ -282,6 +290,40 @@ function Records({
   const [planner, setPlanner] = useState(false);
   const [query, setQuery] = useState('');
   const [past, setPast] = useState(false);
+  const [assessmentsByClient, setAssessmentsByClient] = useState<
+    Record<string, TherapistAssessmentRow[]>
+  >({});
+  const [assessmentsLoading, setAssessmentsLoading] = useState(false);
+  const [assessmentsError, setAssessmentsError] = useState('');
+  const [assessmentModalClient, setAssessmentModalClient] = useState<{
+    clientId: string;
+    clientName: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+    setAssessmentsLoading(true);
+    setAssessmentsError('');
+    client
+      .rpc('therapist_client_assessments')
+      .then(({ data, error }) => {
+        if (!active) return;
+        setAssessmentsLoading(false);
+        if (error) {
+          setAssessmentsError('دریافت کارنامه آزمون‌های مراجعین ممکن نشد.');
+          return;
+        }
+        const rows = Array.isArray(data)
+          ? (data as TherapistAssessmentRow[])
+          : [];
+        setAssessmentsByClient(groupAssessmentsByClient(rows));
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, ready]);
+
   const matches = appointments.filter((a) =>
     (a.clientName || 'مراجع').includes(query.trim()),
   );
@@ -294,6 +336,11 @@ function Records({
   );
   function session(a: Appointment) {
     const active = a.status === 'confirmed' || a.status === 'pending';
+    const clientAssessments = a.clientId
+      ? assessmentsByClient[a.clientId] || []
+      : [];
+    const hasSafety = clientHasSafetyFlag(clientAssessments);
+
     return (
       <article key={a.id} className="record">
         <div>
@@ -315,6 +362,27 @@ function Records({
           </p>
         </div>
         <div className="actions">
+          {!clients && clientAssessments.length > 0 && (
+            <button
+              type="button"
+              className={hasSafety ? 'assessment-action-alert' : undefined}
+              onClick={() =>
+                setAssessmentModalClient({
+                  clientId: a.clientId,
+                  clientName: a.clientName || 'مراجع',
+                })
+              }
+            >
+              {hasSafety ? (
+                <ShieldAlert size={15} aria-hidden="true" />
+              ) : (
+                <ClipboardList size={15} aria-hidden="true" />
+              )}
+              <span>
+                کارنامه آزمون ({clientAssessments.length.toLocaleString('fa-IR')})
+              </span>
+            </button>
+          )}
           <button onClick={() => notes(a)}>یادداشت</button>
           {!clients && active && (
             <>
@@ -392,15 +460,64 @@ function Records({
                 : 'هنوز نوبتی رزرو نشده است.'}
             </p>
           ) : clients ? (
-            Array.from(people, ([id, title]) => (
-              <details key={id}>
-                <summary>{title || 'مراجع'}</summary>
-                {matches
-                  .filter((a) => a.clientId === id)
-                  .reverse()
-                  .map(session)}
-              </details>
-            ))
+            Array.from(people, ([id, title]) => {
+              const clientSessions = matches
+                .filter((a) => a.clientId === id)
+                .reverse();
+              const clientAssessments = id ? assessmentsByClient[id] || [] : [];
+              const hasSafety = clientHasSafetyFlag(clientAssessments);
+
+              return (
+                <details key={id}>
+                  <summary className="client-summary">
+                    <span className="client-summary-name">
+                      {title || 'مراجع'}
+                    </span>
+                    <span className="client-summary-badges">
+                      {hasSafety && (
+                        <Badge tone="error">
+                          <ShieldAlert className="w-3 h-3" aria-hidden="true" />
+                          <span>نشانگر ایمنی</span>
+                        </Badge>
+                      )}
+                      {clientAssessments.length > 0 && (
+                        <Badge tone="primary">
+                          <ClipboardList className="w-3 h-3" aria-hidden="true" />
+                          <span>
+                            {clientAssessments.length.toLocaleString('fa-IR')} آزمون
+                          </span>
+                        </Badge>
+                      )}
+                      <Badge tone="neutral">
+                        {clientSessions.length.toLocaleString('fa-IR')} نوبت
+                      </Badge>
+                    </span>
+                  </summary>
+
+                  <div className="client-detail-block">
+                    <div className="client-detail-section">
+                      <h3 className="client-detail-heading">
+                        <ClipboardList size={16} aria-hidden="true" />
+                        <span>کارنامه آزمون‌های روان‌شناختی</span>
+                      </h3>
+                      <ClientAssessmentsPanel
+                        assessments={clientAssessments}
+                        loading={assessmentsLoading}
+                        error={assessmentsError}
+                      />
+                    </div>
+
+                    <div className="client-detail-section">
+                      <h3 className="client-detail-heading">
+                        <CalendarCheck2 size={16} aria-hidden="true" />
+                        <span>نوبت‌ها و سوابق جلسات</span>
+                      </h3>
+                      {clientSessions.map(session)}
+                    </div>
+                  </div>
+                </details>
+              );
+            })
           ) : (
             <>
               <h2>{past ? 'سوابق نوبت‌ها' : 'نوبت‌های پیش رو'}</h2>
@@ -413,6 +530,30 @@ function Records({
           )}
         </section>
       )}
+      <Modal
+        open={Boolean(assessmentModalClient)}
+        onClose={() => setAssessmentModalClient(null)}
+        title={
+          assessmentModalClient
+            ? `کارنامه آزمون‌های ${assessmentModalClient.clientName}`
+            : 'کارنامه آزمون‌ها'
+        }
+        description="نتایج علمی و نشانگرهای کلیدی ثبت‌شده توسط مراجع جهت آمادگی پیش از جلسه"
+        closeLabel="بستن"
+        size="lg"
+        sheetOnMobile
+      >
+        {assessmentModalClient && (
+          <ClientAssessmentsPanel
+            key={assessmentModalClient.clientId}
+            assessments={
+              assessmentsByClient[assessmentModalClient.clientId] || []
+            }
+            loading={assessmentsLoading}
+            error={assessmentsError}
+          />
+        )}
+      </Modal>
     </>
   );
 }
