@@ -316,12 +316,84 @@
 }
 
 .actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: var(--pnh-surface-elevated);
   border-radius: var(--pnh-radius-pill);
 }
 
 .actions button:hover {
   border-color: var(--pnh-primary-strong);
+}
+
+.actions button.assessment-action-alert {
+  background: var(--pnh-error-bg);
+  border-color: var(--pnh-error-border);
+  color: var(--pnh-error);
+}
+
+.sheet summary.client-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  list-style: none;
+  padding: 6px 4px;
+}
+
+.sheet summary.client-summary::-webkit-details-marker {
+  display: none;
+}
+
+.client-summary-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--pnh-text);
+}
+
+.client-summary-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.client-detail-block {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.client-detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.client-detail-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--pnh-primary-text);
+}
+
+.sheet .assessment-panel button.assessment-card-toggle {
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 14px;
+  font-weight: inherit;
+}
+
+.sheet .assessment-panel p {
+  margin: 0;
 }
 
 .portal .vp {
