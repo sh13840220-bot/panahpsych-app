@@ -48,6 +48,8 @@ export function createPreviewSupabaseClient(): SupabaseClient {
   };
 
   const mockOpsSummary = {
+    applications_pending: 2,
+    contracts_pending: 1,
     review: 3,
     bank: 1,
     manual: 2,
@@ -100,12 +102,61 @@ export function createPreviewSupabaseClient(): SupabaseClient {
       if (fn === 'my_visit_rates') return { data: { online_45: '1200000', in_person_60: '1500000' }, error: null };
       if (fn === 'panah_ops') {
         if (params?.area === 'summary') return { data: mockOpsSummary, error: null };
+        if (params?.area === 'contracts') {
+          return {
+            data: {
+              rows: [
+                {
+                  id: 'contract-preview-1',
+                  title: 'دکتر نمونه آزمایشی',
+                  detail: '✓ تأیید بایومتریک جیبیت · کد ملی 0010350829 · 09123456789',
+                  ref: 'JIBIT-PREVIEW-01',
+                  stamp: new Date().toISOString(),
+                  state: 'approved',
+                },
+                {
+                  id: 'contract-preview-2',
+                  title: 'دکتر همکار فعال',
+                  detail: '✓ تأیید بایومتریک جیبیت · کد ملی 0010350829 · 09123456780 · حساب فعال دارد',
+                  ref: 'JIBIT-PREVIEW-02',
+                  stamp: new Date(Date.now() - 86400000).toISOString(),
+                  state: 'approved',
+                },
+              ],
+              count: 2,
+            },
+            error: null,
+          };
+        }
         if (params?.area === 'site') return { data: { title: '', intro: '', banner: '', articleTitle: '', articleBody: '', zibal: 'on', digipay: 'on', blu: 'on' }, error: null };
         return { data: mockRows, error: null };
       }
       if (fn === 'panah_articles') return { data: { counts: { submitted: 0, in_review: 2, live: 11, pending_comments: 1 }, count: 0, rows: [] }, error: null };
       if (fn === 'panah_article_comments') return { data: { rows: [] }, error: null };
       return { data: {}, error: null };
+    },
+    functions: {
+      invoke: async (name: string) => {
+        if (name === 'create-psychologist') {
+          return {
+            data: {
+              success: true,
+              upgraded_existing_account: false,
+              psychologist: {
+                id: 'psy-preview-1',
+                username: 'panah48291',
+                email: 'synthetic-preview@example.invalid',
+                phone: '09123456789',
+                full_name: 'دکتر نمونه آزمایشی',
+                specialty: 'روان‌درمانی شناختی رفتاری',
+                initial_password: 'Test#Preview94',
+              },
+            },
+            error: null,
+          };
+        }
+        return { data: {}, error: null };
+      },
     },
     from: () => {
       const chain: Record<string, unknown> = {

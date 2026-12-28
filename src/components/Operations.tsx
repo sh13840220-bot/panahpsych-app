@@ -6,6 +6,39 @@ import { ArticlesModeration } from './ArticlesModeration';
 import { Alert, Button, Field, Modal, Textarea } from '../ui';
 import './operations.css';
 
+const formatSheba = (raw?: string | null) => {
+  const clean = String(raw || '').replace(/[\s-]/g, '').toUpperCase();
+  if (!clean) return '—';
+  return clean.startsWith('IR') ? clean : 'IR' + clean;
+};
+
+function downloadDataUrl(dataUrl: string, filename: string) {
+  try {
+    const comma = dataUrl.indexOf(',');
+    if (comma === -1) throw Error('invalid_data_url');
+    const header = dataUrl.slice(0, comma);
+    const mimeMatch = header.match(/^data:([^;]+);base64$/i);
+    if (!mimeMatch) throw Error('invalid_mime');
+    const binary = atob(dataUrl.slice(comma + 1));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], { type: mimeMatch[1] });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    a.click();
+  }
+}
+
 const sections = [
  ['summary','نمای کلی',LayoutDashboard],['payments','پرداخت‌ها',Wallet],['gateways','تراکنش درگاه‌ها',Receipt],
  ['income','گزارش مالی',ChartColumn],['bank','تغییر شبا',Landmark],['clients','مراجعین',Users],
@@ -21,7 +54,7 @@ const labels:Record<string,string>={
  title:'عنوان صفحه اصلی',intro:'متن معرفی',banner:'اطلاعیه بالای سایت',articleTitle:'عنوان مقاله',articleBody:'متن مقاله',
  blu:'لینک پرداخت بلو',zibal:'نمایش زیبال',digipay:'نمایش دیجی‌پی',collaboration:'صفحه جذب درمانگر',
  'articles-soon':'صفحه مقالات',assessments:'بخش آزمون‌ها','payment/confirmed':'تأیید پرداخت','payment/rejected':'رد رسید',
- 'team/active':'فعال‌سازی درمانگر','team/inactive':'غیرفعال‌سازی درمانگر','visits/open':'باز کردن نوبت','visits/closed':'بستن نوبت',
+ 'team/active':'فعال‌سازی درمانگر','team/inactive':'غیرفعال‌سازی درمانگر','team/created':'ساخت حساب درمانگر','visits/open':'باز کردن نوبت','visits/closed':'بستن نوبت',
  'site/edit':'تغییر سایت','contracts/approved':'تأیید قرارداد',
  in_progress:'در حال بررسی',resolved:'رفع شده',dismissed:'رد شده',
  ui:'ظاهر و رابط کاربری',booking:'رزرو نوبت',payment:'پرداخت',account:'ورود و حساب کاربری',performance:'کندی یا خطای فنی',other:'سایر موارد',
@@ -67,6 +100,10 @@ export function Operations({client}:{client:SupabaseClient}){
  const [activeContract,setActiveContract]=useState<Record<string,any>|null>(null);
  const [contractLoading,setContractLoading]=useState(false);
  const [contractError,setContractError]=useState('');
+ const [createTarget,setCreateTarget]=useState<Row|null>(null);
+ const [createError,setCreateError]=useState('');
+ const [createdAccount,setCreatedAccount]=useState<{username:string;email:string;phone:string;full_name:string;initial_password:string;upgraded?:boolean}|null>(null);
+ const [credsCopied,setCredsCopied]=useState(false);
  const dates=!['applications','bank','team','rates','offices','site','push','articles'].includes(area);
  function go(next:string,status=''){
    setArea(next);setPage(0);setTerm('');setState(status);setNotice('');setError('');setData(null);refresh(x=>x+1);
@@ -144,6 +181,23 @@ export function Operations({client}:{client:SupabaseClient}){
    }catch{setContractError('دریافت سند حقوقی قرارداد ممکن نشد.')}
    finally{setContractLoading(false)}
  }
+ async function createPsychologistFromContract(){
+   if(!createTarget||busy)return;
+   setBusy(true);setCreateError('');setCredsCopied(false);
+   try{
+     const {data:resData,error:resErr}=await client.functions.invoke('create-psychologist',{body:{contract_id:createTarget.id}});
+     const payload=resData||await resErr?.context?.json?.().catch(()=>null);
+     if(resErr||!payload?.success||!payload?.psychologist){
+       setCreateError(payload?.error||'ساخت حساب درمانگر انجام نشد. وضعیت قرارداد و ایمیل را بررسی کنید.');
+       return;
+     }
+     setCreatedAccount({...payload.psychologist,upgraded:Boolean(payload.upgraded_existing_account)});
+     setNotice('حساب درمانگر با موفقیت ساخته شد.');
+     refresh(x=>x+1);
+   }catch{
+     setCreateError('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
+   }finally{setBusy(false)}
+ }
  function printLegalContract(doc:Record<string,any>){
    const esc=(v:unknown)=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
    const snap=doc.archive?.contract_snapshot||{};
@@ -152,9 +206,8 @@ export function Operations({client}:{client:SupabaseClient}){
    const vStr=vAt?new Date(vAt).toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran'}):'—';
    const cAt=doc.created_at?new Date(doc.created_at).toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran'}):'—';
    const method=doc.archive?.verification_method==='jibit_biometric'||doc.acceptance?'احراز هویت بایومتریک جیبیت (تطبیق چهره، زنده‌سنجی و ثبت احوال)':doc.archive?.verification_method==='abroad_photo'?'تصویر امضاشده با چهره (بررسی دستی)':'امضای تصویری';
-   const w=window.open('','_blank','noopener,noreferrer');
-   if(!w){alert('پنجره چاپ توسط مرورگر مسدود شد. لطفاً اجازه باز شدن پنجره جدید را بدهید.');return;}
-   w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>سند رسمی قرارداد همکاری پناه - ${esc(doc.full_name)}</title><style>body{font-family:Tahoma,Arial,sans-serif;line-height:1.95;color:#111;max-width:820px;margin:24px auto;padding:0 18px;font-size:13px}h1{font-size:18px;text-align:center;border-bottom:2px solid #222;padding-bottom:10px}h2{font-size:14px;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:18px}.box{border:1px solid #999;border-radius:8px;padding:12px 14px;margin:12px 0;background:#fafafa}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}.hash{font-family:monospace;font-size:11px;word-break:break-all}@media print{body{margin:0;padding:0}.no-print{display:none}}</style></head><body>
+   const licenseLabel=snap.role==='md'?'شماره نظام پزشکی':'شماره نظام روان‌شناسی';
+   const html=`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>سند رسمی قرارداد همکاری پناه - ${esc(doc.full_name)}</title><style>body{font-family:Tahoma,Arial,sans-serif;line-height:1.95;color:#111;max-width:820px;margin:24px auto;padding:0 18px;font-size:13px}h1{font-size:18px;text-align:center;border-bottom:2px solid #222;padding-bottom:10px}h2{font-size:14px;border-bottom:1px solid #ccc;padding-bottom:4px;margin-top:18px}.box{border:1px solid #999;border-radius:8px;padding:12px 14px;margin:12px 0;background:#fafafa}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}.hash{font-family:monospace;font-size:11px;word-break:break-all}@media print{body{margin:0;padding:0}.no-print{display:none}}</style></head><body>
    <div class="no-print" style="margin-bottom:16px"><button onclick="window.print()" style="padding:8px 18px;cursor:pointer">چاپ / ذخیره PDF</button></div>
    <h1>قرارداد همکاری حرفه‌ای درمانگر با پلتفرم پناه (نسخه ${esc(doc.signed_terms?.version||snap.version||'2.0')})</h1>
    <div class="box"><strong>گواهی امضای الکترونیکی و بایگانی حقوقی</strong><div class="grid" style="margin-top:8px">
@@ -168,17 +221,25 @@ export function Operations({client}:{client:SupabaseClient}){
    <div class="box"><strong>طرفین قرارداد</strong><div class="grid" style="margin-top:8px">
    <div><strong>طرف اول:</strong> پلتفرم پناه (سینا هاشمی · کد ملی 0110597397)</div>
    <div><strong>نشانی قانونی پناه:</strong> ${esc(doc.signed_terms?.legal_address||snap.legal_address)}</div>
-   <div><strong>طرف دوم:</strong> ${esc(doc.full_name)} (فرزند: ${esc(doc.father_name)})</div>
-   <div><strong>کد ملی:</strong> ${esc(doc.national_id)} · <strong>نظام:</strong> ${esc(doc.medical_id)}</div>
-   <div><strong>موبایل:</strong> ${esc(doc.phone)} · <strong>ایمیل:</strong> ${esc(doc.email)}</div>
-   <div><strong>شبا:</strong> IR${esc(doc.sheba)}</div>
-   <div style="grid-column:1/-1"><strong>نشانی قانونی درمانگر:</strong> ${esc(doc.address)}</div>
+   <div><strong>طرف دوم:</strong> ${esc(doc.full_name)} (فرزند: ${esc(doc.father_name||'—')})</div>
+   <div><strong>کد ملی:</strong> ${esc(doc.national_id||'—')} · <strong>${esc(licenseLabel)}:</strong> ${esc(doc.medical_id||'—')}</div>
+   <div><strong>موبایل / واتساپ:</strong> <span dir="ltr">${esc(doc.phone||'—')}</span> · <strong>ایمیل:</strong> <span dir="ltr">${esc(doc.email||'—')}</span></div>
+   <div><strong>شبا:</strong> <span dir="ltr">${esc(formatSheba(doc.sheba))}</span></div>
+   <div style="grid-column:1/-1"><strong>نشانی قانونی درمانگر:</strong> ${esc(doc.address||'—')}</div>
    </div></div>
    <h2>خلاصه تعهدات و مواد اصلی (۱ تا ۲۵)</h2>
    <p>۱. موضوع: همکاری درمانگر جهت ارائه خدمات مشاوره و روان‌درمانی به مراجعین معرفی‌شده از سوی پناه؛ مسئولیت علمی و بالینی با درمانگر است. ۲. مدت: یک سال شمسی از تاریخ امضا تا پایان دوره یادشده. ۳. کمیسیون پناه: ۲۲٪ از مبلغ هر جلسه. ۴. تسویه: حداکثر ظرف ۳۰ روز تقویمی به شماره شبای اعلام‌شده. ۵. محرمانگی و عدم دور زدن پلتفرم: تا ۱۲ ماه پس از آخرین جلسه، درمانگر مجاز به پذیرش مراجع پناه خارج از پلتفرم نیست. ۶. کلیه ۲۵ ماده قرارداد نسخه ${esc(doc.signed_terms?.version||snap.version||'2.0')} و ۵ پیوست (از جمله آیین‌نامه انضباطی) مورد پذیرش الکترونیکی طرف دوم قرار گرفته است.</p>
    ${doc.signature_data?`<div class="box"><strong>تصویر پیوست امضا:</strong><br><img src="${esc(doc.signature_data)}" style="max-height:140px;margin-top:8px"/></div>`:''}
-   </body></html>`);
-   w.document.close();
+   </body></html>`;
+   const blobUrl=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+   const a=document.createElement('a');
+   a.href=blobUrl;
+   a.target='_blank';
+   a.rel='noopener noreferrer';
+   document.body.appendChild(a);
+   a.click();
+   a.remove();
+   window.setTimeout(()=>URL.revokeObjectURL(blobUrl),120000);
  }
  function actions(r:Row){
    const button=(label:string,next:string,extra='')=><button disabled={busy} onClick={()=>act(area==='payments'?'payment':area,r.id,r.state,next,
@@ -188,9 +249,11 @@ export function Operations({client}:{client:SupabaseClient}){
    if(area==='team')return r.state==='active'?button('غیرفعال کردن','inactive','ورود و رزرو جدید متوقف می‌شود.'):button('فعال کردن','active');
    if(area==='visits'&&['open','closed'].includes(r.state))return r.state==='open'?button('بستن زمان','closed',date(r.stamp)):button('باز کردن زمان','open',date(r.stamp));
    if(area==='contracts'){
+     const hasAccount=Boolean(r.detail&&(r.detail.includes('حساب فعال دارد')||r.detail.includes('حساب غیرفعال دارد')));
      return <>
        <button disabled={busy} onClick={()=>void openContract(r)}>مستند حقوقی / PDF</button>
        {r.state==='pending'&&button('ثبت تأیید قرارداد','approved','فقط پس از بررسی نسخه امضاشده و گواهی بایومتریک. حساب جدید ساخته نمی‌شود.')}
+       {r.state==='approved'&&!hasAccount&&<button disabled={busy} onClick={()=>{setCreateTarget(r);setCreateError('');setCreatedAccount(null);setCredsCopied(false)}}>ساخت حساب درمانگر</button>}
      </>;
    }
    if(area==='tickets'){
@@ -224,7 +287,7 @@ export function Operations({client}:{client:SupabaseClient}){
  {notice&&<p role="status">{notice}</p>}
  {area==='applications'?<Applications client={client} rev={rev} contracts={()=>go('contracts')}/>:area==='bank'?<Admin client={client}/>:area==='articles'?<ArticlesModeration client={client} initialState={state||'queue'} rev={rev}/>:error?<p role="alert">{error}</p>:!data?<p role="status">در حال دریافت…</p>:area==='summary'?<>
  <h3>نیاز به رسیدگی · همه زمان‌ها</h3>
- <div className="ops-queue">{[['review','رسید و پرداخت دیرهنگام','payments','attention'],['bank','تغییر شبا','bank',''],['manual','پیگیری درگاه','gateways','manual'],['articles_queue','مقاله و نظر منتظر تأیید','articles','queue'],['tickets','تیکت در انتظار پاسخ','tickets','open'],['bugs','گزارش باگ باز','bugs','open']].map(([k,l,a,s])=><button key={k} onClick={()=>{setFrom('');setTo('');go(a,s)}}><b>{num(data[k])}</b>{l}<ArrowLeft size={15}/></button>)}</div>
+ <div className="ops-queue">{[['applications_pending','درخواست همکاری منتظر بررسی','applications',''],['contracts_pending','قرارداد منتظر تأیید نهایی','contracts','pending'],['review','رسید و پرداخت دیرهنگام','payments','attention'],['bank','تغییر شبا','bank',''],['manual','پیگیری درگاه','gateways','manual'],['articles_queue','مقاله و نظر منتظر تأیید','articles','queue'],['tickets','تیکت در انتظار پاسخ','tickets','open'],['bugs','گزارش باگ باز','bugs','open']].map(([k,l,a,s])=><button key={k} onClick={()=>{setFrom('');setTo('');go(a,s)}}><b>{num(data[k])}</b>{l}<ArrowLeft size={15}/></button>)}</div>
  <h3>عملکرد در بازه انتخابی</h3>
  <div className="ops-cards">{cards.map(([k,l,a,s])=><button key={k} onClick={()=>go(a,s)}><span>{l}</span><strong>{num(data[k])}</strong></button>)}</div>
  <p>مبالغ بر اساس تاریخ ثبت سفارش و نوبت‌ها بر اساس زمان جلسه، به وقت تهران محاسبه می‌شوند.</p>
@@ -344,25 +407,58 @@ export function Operations({client}:{client:SupabaseClient}){
          <div><strong>شماره نظام:</strong> <bdi dir="ltr">{activeContract.medical_id||'—'}</bdi></div>
          <div><strong>موبایل:</strong> <bdi dir="ltr">{activeContract.phone||'—'}</bdi></div>
          <div><strong>ایمیل:</strong> <bdi dir="ltr">{activeContract.email}</bdi></div>
-         <div><strong>شبا:</strong> <bdi dir="ltr">IR{activeContract.sheba||'—'}</bdi></div>
+         <div><strong>شبا:</strong> <bdi dir="ltr">{formatSheba(activeContract.sheba)}</bdi></div>
          <div><strong>بازه قرارداد:</strong> {activeContract.signed_terms?`${activeContract.signed_terms.starts} تا ${activeContract.signed_terms.ends}`:'—'}</div>
          <div className="sm:col-span-2"><strong>نشانی قانونی:</strong> {activeContract.address||'—'}</div>
        </div>
        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--pnh-divider)]">
-         {activeContract.has_pdf&&activeContract.pdf_data&&<Button type="button" variant="secondary" onClick={()=>{const a=document.createElement('a');a.href=activeContract.pdf_data;a.download=`Panah-Contract-${activeContract.national_id||activeContract.id}.pdf`;a.click()}}>دانلود PDF بایگانی‌شده</Button>}
+         {activeContract.has_pdf&&activeContract.pdf_data&&<Button type="button" variant="secondary" onClick={()=>downloadDataUrl(activeContract.pdf_data,`Panah-Contract-${activeContract.national_id||activeContract.id}.pdf`)}>دانلود PDF بایگانی‌شده</Button>}
          <Button type="button" variant="primary" onClick={()=>printLegalContract(activeContract)}>چاپ / ذخیره PDF رسمی کامل (A4)</Button>
          <Button type="button" variant="ghost" onClick={()=>setActiveContract(null)}>بستن</Button>
        </div>
      </>}
    </div>}
  </Modal>
+ <Modal
+   open={Boolean(createTarget)}
+   onClose={()=>{if(!busy){setCreateTarget(null);setCreateError('');setCreatedAccount(null);setCredsCopied(false)}}}
+   title={createdAccount?'حساب درمانگر آماده است':`ساخت حساب درمانگر · ${createTarget?.title??''}`}
+   description={createdAccount?'این رمز موقت فقط یک بار نمایش داده می‌شود. پس از کپی، آن را از کانال امن برای درمانگر ارسال کنید.':'بر اساس قرارداد تأییدشده، حساب ورود با ایمیل و رمز یک‌بارمصرف امن برای این درمانگر ساخته می‌شود و در اولین ورود ملزم به تغییر رمز خواهد بود.'}
+   closeLabel="بستن"
+   size="sm"
+ >
+   {createdAccount?<div className="space-y-4 text-sm">
+     {createdAccount.upgraded&&<Alert tone="info">این ایمیل پیش‌تر حساب کاربری داشت؛ حساب به درمانگر ارتقا یافت و رمز موقت جدید تنظیم شد.</Alert>}
+     <div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] space-y-2 text-xs">
+       <div><strong>نام درمانگر:</strong> {createdAccount.full_name}</div>
+       <div><strong>ایمیل ورود (app.panahpsych.ir):</strong> <bdi dir="ltr">{createdAccount.email}</bdi></div>
+       <div><strong>نام کاربری:</strong> <bdi dir="ltr">{createdAccount.username}</bdi></div>
+       <div><strong>رمز عبور موقت:</strong> <code dir="ltr" className="font-bold select-all">{createdAccount.initial_password}</code></div>
+     </div>
+     <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+       <Button type="button" variant="secondary" onClick={async()=>{
+         const msg=`سلام ${createdAccount.full_name} گرامی،\nحساب پنل درمانگران پناه برای شما فعال شد:\nنشانی ورود: https://app.panahpsych.ir\nایمیل ورود: ${createdAccount.email}\nرمز عبور موقت: ${createdAccount.initial_password}\nلطفاً در اولین ورود، رمز عبور خود را تغییر دهید.`;
+         try{await navigator.clipboard.writeText(msg);setCredsCopied(true)}catch{setCreateError('کپی خودکار انجام نشد؛ مشخصات را از کادر بالا کپی کنید.')}
+       }}>{credsCopied?'کپی شد ✓':'کپی پیام و مشخصات ورود'}</Button>
+       <Button type="button" variant="primary" onClick={()=>{setCreateTarget(null);setCreatedAccount(null);setCredsCopied(false)}}>بستن</Button>
+     </div>
+   </div>:<div className="space-y-4 text-sm">
+     {createError&&<Alert tone="error">{createError}</Alert>}
+     <div className="flex items-center justify-end gap-2 pt-2">
+       <Button type="button" variant="ghost" onClick={()=>{setCreateTarget(null);setCreateError('')}} disabled={busy}>انصراف</Button>
+       <Button type="button" variant="primary" loading={busy} onClick={()=>void createPsychologistFromContract()}>تأیید و ساخت حساب</Button>
+     </div>
+   </div>}
+ </Modal>
  </div>
 }
 
-type Candidate={gateway?:string|null,manual_ticket:string|null,id:string,form:Record<string,string>,approved:string|null,sent:string|null,signed:boolean,phase:string,rev:number,deadline:string|null,trail:{id:string,kind:string,at_time:string,status:string,body:string,detail:string,subject:string,dest:string,provider:string,fields:string[]}[]}
-const reviewLabels:Record<string,string>={signed:'امضای درمانگر',finalized:'تأیید نهایی مدیریت',pending:'در انتظار بررسی',revised:'اصلاحات ثبت شد',invited:'در انتظار امضا',correction:'ثبت مشکل و درخواست اصلاح',offline:'ثبت مشکل با لینک خصوصی',rejected:'رد شده',approved:'تأیید اولیه',invite:'تأیید درخواست و ارسال دعوت‌نامه',resend:'ارسال مجدد دعوت‌نامه',message:'ارسال پیام',cancel:'لغو لینک',email:'تغییر ایمیل توسط مدیر',reject:'رد درخواست',reopen:'بازگشت به بررسی',sending:'در حال ارسال',sent:'پذیرفته‌شده توسط سرویس ایمیل',delivered:'تحویل به سرور گیرنده',delivery_delayed:'تأخیر در تحویل',bounced:'برگشت خورده',suppressed:'ارسال مسدود شده',failed:'ارسال ناموفق',unknown:'تحویل نامشخص',complained:'گزارش هرزنامه'}
+type Candidate={gateway?:string|null,manual_ticket:string|null,id:string,form:Record<string,string|null|undefined>,approved:string|null,sent:string|null,signed:boolean,phase:string,rev:number,deadline:string|null,trail:{id:string,kind:string,at_time:string,status:string,body:string,detail:string,subject:string,dest:string,provider:string,fields:string[]}[]}
+const reviewLabels:Record<string,string>={signed:'امضای درمانگر',finalized:'تأیید نهایی مدیریت',pending:'در انتظار بررسی',revised:'اصلاحات ثبت شد',invited:'در انتظار امضا',correction:'ثبت مشکل و درخواست اصلاح',offline:'ثبت مشکل با لینک خصوصی',rejected:'رد شده',approved:'تأیید اولیه',invite:'تأیید درخواست و ارسال دعوت‌نامه',resend:'ارسال مجدد دعوت‌نامه',message:'ارسال پیام',cancel:'لغو لینک',email:'تغییر ایمیل توسط مدیر',reject:'رد درخواست',reopen:'بازگشت به بررسی',kyc_started:'شروع احراز هویت بایومتریک جیبیت',kyc_verified:'تأیید احراز هویت بایومتریک جیبیت',kyc_failed:'رد احراز هویت بایومتریک جیبیت',sending:'در حال ارسال',sent:'پذیرفته‌شده توسط سرویس ایمیل',delivered:'تحویل به سرور گیرنده',delivery_delayed:'تأخیر در تحویل',bounced:'برگشت خورده',suppressed:'ارسال مسدود شده',failed:'ارسال ناموفق',unknown:'تحویل نامشخص',complained:'گزارش هرزنامه'}
+const systemFormFields=new Set(['Timestamp','منبع','مسیر','نوع متقاضی','گزارش بررسی','زمان استعلام'])
 const faTime=(s:string)=>new Date(s).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'})
-const blocked=(r:Candidate)=>r.trail.some(t=>['bounced','complained','suppressed'].includes(t.status)&&t.dest?.toLowerCase().trim()===r.form['ایمیل'].toLowerCase().trim())
+const candidateEmail=(r:Candidate)=>String(r.form['ایمیل']||'').toLowerCase().trim()
+const blocked=(r:Candidate)=>{const mail=candidateEmail(r);return Boolean(mail)&&r.trail.some(t=>['bounced','complained','suppressed'].includes(t.status)&&t.dest?.toLowerCase().trim()===mail)}
 const secondary='rounded-xl border border-current/25 px-3 py-2 text-sm disabled:opacity-50'
 function contactNumber(raw:string){
  const value=numeric(raw).replace(/[()\u200e\u200f]/g,'').replace(/^00/,'+')
@@ -373,29 +469,32 @@ function contactNumber(raw:string){
 }
 function Review({r,run,busy}:{r:Candidate,run:(op:string,note:string,fields:string[],email:string)=>void,busy:boolean}){
  const [op,set]=useState('')
+ const isSigned=r.signed||r.phase==='signed'
  const invalid=blocked(r)
  const [manual,choose]=useState(invalid)
  const manualMode=manual||invalid
- const number=contactNumber(r.form['شماره موبایل'])
+ const number=contactNumber(String(r.form['واتساپ']||r.form['شماره موبایل']||''))
  const [call,showCall]=useState(false)
  const active=['invited','correction'].includes(r.phase)
+ const inviteExpired=r.phase==='invited'&&!isSigned&&!!r.deadline&&Date.parse(r.deadline)<=Date.now()
  const [copied,mark]=useState(false)
- const latest=r.trail.find(t=>t.status&&t.dest?.toLowerCase().trim()===r.form['ایمیل'].toLowerCase().trim())
- const fail=r.trail.find(t=>['bounced','suppressed','complained'].includes(t.status)&&t.dest?.toLowerCase().trim()===r.form['ایمیل'].toLowerCase().trim())
+ const mail=candidateEmail(r)
+ const latest=mail?r.trail.find(t=>t.status&&t.dest?.toLowerCase().trim()===mail):undefined
+ const fail=mail?r.trail.find(t=>['bounced','suppressed','complained'].includes(t.status)&&t.dest?.toLowerCase().trim()===mail):undefined
  const fixUrl=r.manual_ticket?'https://contract.panahpsych.ir/#fix='+r.manual_ticket:''
  const followup=r.phase==='correction'&&!!r.deadline&&Date.parse(r.deadline)-Date.now()<=6*86400000
  const draft='سلام، وقت بخیر. از طرف پناه پیام می‌دهیم. برای ادامه بررسی درخواست همکاری، لطفاً اطلاعات مشخص‌شده را از طریق لینک اختصاصی زیر اصلاح کنید. این لینک را در اختیار دیگران نگذارید.\n'+fixUrl
  const revised=r.trail.some(t=>t.kind==='invite'||t.kind==='resend')
- const actions=r.signed?[]:r.phase==='rejected'?['reopen']:['correction',...(invalid?[]:['message',...(r.phase==='correction'?[]:[r.phase==='invited'?'resend':'invite'])]),'email',...(active?['cancel']:[]),'reject']
+ const actions=isSigned?[]:r.phase==='rejected'?['reopen']:['correction',...(invalid?[]:['message',...(r.phase==='correction'?[]:[r.phase==='invited'?'resend':'invite'])]),'email',...(active?['cancel']:[]),'reject']
  return <>
- <p dir="ltr" style={{textAlign:'right',overflowWrap:'anywhere'}}>{r.form['ایمیل']}</p>
+ <p dir="ltr" style={{textAlign:'right',overflowWrap:'anywhere'}}>{r.form['ایمیل']||'—'}</p>
  {fail?<div role="alert" style={{background:'#fff1ed',color:'#872719',borderRadius:12,padding:12,margin:'12px 0'}}>
  <strong>Resend · {reviewLabels[fail.status]}</strong>
  <p>{fail.detail||'تحویل به این نشانی ممکن نیست.'}</p>
  <p>برای ارسال مجدد ابتدا ایمیل را تغییر دهید یا لینک اصلاح را از راه دیگری به متقاضی بدهید.</p>
  </div>:latest&&<p role="status">Resend · {reviewLabels[latest.status]||latest.status} · {faTime(latest.at_time)} {latest.detail}</p>}
- {!r.signed&&r.phase!=='rejected'&&(invalid||r.phase==='correction'||op==='correction')&&<div className="my-3 space-y-2">
- <p>شماره فرم · <bdi>{r.form['شماره موبایل']||'ثبت نشده'}</bdi></p>
+ {!isSigned&&r.phase!=='rejected'&&(invalid||r.phase==='correction'||op==='correction')&&<div className="my-3 space-y-2">
+ <p>شماره فرم · <bdi>{r.form['واتساپ']||r.form['شماره موبایل']||'ثبت نشده'}</bdi></p>
  {(call||followup||!number)&&<p role="alert" style={{background:'#fff2d6',padding:10,color:'#704412',borderRadius:10}}>{!number?'شماره قابل استفاده نیست. شماره را بررسی و تلفنی پیگیری کنید.':followup?'هنوز اصلاحی ثبت نشده. تلفنی پیگیری کنید.':'اگر واتساپ در دسترس نبود، تلفنی اطلاع بدهید.'}</p>}
  {number&&<a className="underline" href={'tel:+'+number}>تماس تلفنی</a>}
  </div>}
@@ -406,7 +505,7 @@ function Review({r,run,busy}:{r:Candidate,run:(op:string,note:string,fields:stri
  }}>باز کردن واتساپ با متن آماده</button><small>پیش از زدن ارسال در واتساپ، شماره را تأیید کنید. وضعیت عضویت و تحویل از طریق این دکمه قابل تشخیص نیست.</small></>}<p>لینک را فقط برای خود متقاضی از طریق پیامک یا واتساپ بفرستید. پس از اصلاح، نشانی جدید را با متقاضی بررسی کنید.</p>
  <input aria-label="لینک اصلاح" className="block w-full" dir="ltr" readOnly value={fixUrl} onFocus={e=>e.target.select()}/>
  <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(fixUrl);mark(true)}catch{alert('لینک را از کادر بالا کپی کنید.')}}}>{copied?'کپی شد':'کپی لینک اصلاح'}</button></div>}
-  {active&&!r.signed&&r.deadline&&<p>اعتبار لینک تا {faTime(r.deadline)}</p>}
+  {active&&!isSigned&&r.deadline&&<p className={inviteExpired?'font-bold text-[var(--pnh-error)]':''}>{inviteExpired?`مهلت لینک در ${faTime(r.deadline)} به پایان رسیده است — از «ارسال مجدد دعوت‌نامه» لینک جدید صادر کنید.`:`اعتبار لینک تا ${faTime(r.deadline)}`}</p>}
  <div className="flex flex-wrap gap-2 my-3">{actions.map(k=><button type="button" style={k==='offline'||k==='correction'||op===k?{background:'#20301e',color:'#fff'}:{}} className={op===k?'bg-teal-800 text-white rounded-xl px-3 py-2':secondary} key={k} disabled={busy} onClick={()=>{choose(invalid);set(op===k?'':k)}}>{k==='correction'?'ثبت مشکل':k==='invite'&&revised?'تأیید و ارسال مجدد دعوت‌نامه':k==='offline'&&fixUrl?'صدور مجدد لینک اصلاح':reviewLabels[k]}</button>)}</div>
  {op&&<form key={op} className="space-y-3 rounded-xl border p-4" onSubmit={e=>{
  e.preventDefault()
@@ -415,23 +514,23 @@ function Review({r,run,busy}:{r:Candidate,run:(op:string,note:string,fields:stri
  if(op==='correction'&&!fields.length)return alert('دست‌کم یک مورد را انتخاب کنید.')
  if(['message','correction','offline'].includes(op)&&!note)return alert('متن پیام را بنویسید.')
  const sends=['invite','resend','message','correction'].includes(action)||(op==='reject'&&note)
- if(window.confirm(reviewLabels[action]+' برای '+r.form['نام و نام خانوادگی']+'؟\n'+(sends?'ایمیل به '+r.form['ایمیل']+' فرستاده می‌شود.':'ایمیلی ارسال نمی‌شود.')+(active&&op!=='message'?'\nلینک قبلی باطل می‌شود.':'')))run(action,note,fields,email)
+ if(window.confirm(reviewLabels[action]+' برای '+(r.form['نام و نام خانوادگی']||'متقاضی')+'؟\n'+(sends?'ایمیل به '+(r.form['ایمیل']||'')+' فرستاده می‌شود.':'ایمیلی ارسال نمی‌شود.')+(active&&op!=='message'?'\nلینک قبلی باطل می‌شود.':'')))run(action,note,fields,email)
  }}>
  <strong>{reviewLabels[op]}</strong>
  {active&&op!=='message'&&<p>لینک قبلی باطل می‌شود. ایمیل قبلی در صندوق گیرنده باقی می‌ماند.</p>}
  {['invite','resend'].includes(op)&&<p>دعوت‌نامه با لینک هفت‌روزه ارسال می‌شود. استعلام مالکیت و تأیید نهایی قرارداد جداگانه است.</p>}
- {op==='email'&&<label className="block">نشانی جدید را پس از تأیید هویت وارد کنید. پرونده برای بررسی مجدد برمی‌گردد.<input name="email" type="email" dir="ltr" className="w-full border rounded-lg p-2 bg-transparent" required defaultValue={r.form['ایمیل']}/></label>}
+ {op==='email'&&<label className="block">نشانی جدید را پس از تأیید هویت وارد کنید. پرونده برای بررسی مجدد برمی‌گردد.<input name="email" type="email" dir="ltr" className="w-full border rounded-lg p-2 bg-transparent" required defaultValue={r.form['ایمیل']||''}/></label>}
  {op==='correction'&&<>
  <fieldset><legend>روش اطلاع‌رسانی</legend>
  <label className="block"><input type="radio" name="channel" disabled={invalid} checked={!manualMode} onChange={()=>choose(false)}/> ایمیل {invalid?'(نشانی مسدود است)':''}</label>
  <label className="block"><input type="radio" name="channel" checked={manualMode} onChange={()=>choose(true)}/> واتساپ یا لینک خصوصی</label></fieldset>
  {manualMode&&<p>پس از ثبت، لینک اصلاح و دکمه واتساپ ظاهر می‌شوند. متن توضیح فقط در صفحهٔ خصوصی اصلاح نمایش داده می‌شود.</p>}
- <fieldset><legend>موارد نیازمند اصلاح را انتخاب کنید.</legend><div className="grid gap-2 sm:grid-cols-2">{Object.keys(r.form).filter(k=>k!=='Timestamp'&&(manualMode||k!=='ایمیل')).map(k=><label key={k}><input type="checkbox" name="field" defaultChecked={invalid&&k==='ایمیل'} value={k}/> {k}</label>)}</div></fieldset></>}
+ <fieldset><legend>موارد نیازمند اصلاح را انتخاب کنید.</legend><div className="grid gap-2 sm:grid-cols-2">{Object.keys(r.form).filter(k=>!systemFormFields.has(k)&&(manualMode||k!=='ایمیل')).map(k=><label key={k}><input type="checkbox" name="field" defaultChecked={invalid&&k==='ایمیل'} value={k}/> {k}</label>)}</div></fieldset></>}
   {(['message','correction','offline'].includes(op)||(op==='reject'&&!invalid))&&<label className="block">{op==='reject'?'دلیل اختیاری برای متقاضی؛ اگر خالی باشد ایمیلی نمی‌فرستیم.':'متن پیام برای متقاضی'}<textarea defaultValue={op==='correction'&&invalid?'دعوت‌نامه به آدرس ثبت‌شده تحویل نشد. لطفاً نشانی صحیح ایمیل خود را وارد کنید.':''} name="note" rows={4} maxLength={3000} required={op!=='reject'} className="block w-full border rounded-xl p-3 bg-transparent"/></label>}
  <button type="submit" className="px-4 py-2 bg-teal-800 text-white rounded-xl" disabled={busy}>{busy?'در حال ثبت…':op==='correction'&&manualMode?'ثبت مشکل و ساخت لینک اصلاح':op==='correction'?'ارسال درخواست اصلاح':'تأیید و اجرا'}</button> <button type="button" disabled={busy} onClick={()=>set('')}>انصراف</button>
  </form>}
  <details className="my-4"><summary className="cursor-pointer font-bold">تاریخچه و متن ایمیل‌ها</summary>
- {r.trail.map(t=><details key={t.id} className="border-b border-current/20 py-3"><summary className="cursor-pointer">{reviewLabels[t.kind]} · {faTime(t.at_time)} {t.status&&' · '+(reviewLabels[t.status]||t.status)}</summary>
+ {r.trail.map(t=><details key={t.id} className="border-b border-current/20 py-3"><summary className="cursor-pointer">{reviewLabels[t.kind]||t.kind} · {faTime(t.at_time)} {t.status&&' · '+(reviewLabels[t.status]||t.status)}</summary>
  <bdi>{t.dest}</bdi><p>{t.subject}</p><p className="text-red-600">{t.detail}</p><p>{t.fields?.join('، ')}</p><div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{t.body}</div>
  {t.provider&&<a href={'https://resend.com/emails/'+t.provider} target="_blank" rel="noopener noreferrer" className="underline">مشاهده نسخه اصلی در Resend</a>}</details>)}
  <p className="text-sm mt-2">ثبت درخواست · <bdi>{r.form.Timestamp}</bdi></p></details>
@@ -440,15 +539,25 @@ function Review({r,run,busy}:{r:Candidate,run:(op:string,note:string,fields:stri
 function numeric(value:string){
  return String(value||'').replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)).replace(/[\s-]/g,'')
 }
-function formatCheck(key:string,value:string){
- const n=numeric(value)
- if(key==='شماره کارت')return /^\d{16}$/.test(n)&&!/^(\d)\1+$/.test(n)&&[...n].reduce((sum,d,i)=>{
-  const v=Number(d)*(i%2?1:2)
-  return sum+(v>9?v-9:v)
- },0)%10===0
+function formatCheck(key:string,value:string|null|undefined){
+ const raw=String(value||'').trim()
+ if(!raw)return null
+ const n=numeric(raw)
+ if(key==='شماره کارت'){
+  if(/^\*{4}\d{4}$/.test(raw))return null
+  return /^\d{16}$/.test(n)&&!/^(\d)\1+$/.test(n)&&[...n].reduce((sum,d,i)=>{
+   const v=Number(d)*(i%2?1:2)
+   return sum+(v>9?v-9:v)
+  },0)%10===0
+ }
  if(key==='شماره شبا'){
   const b=n.replace(/^IR/i,'')
   return /^\d{24}$/.test(b)&&[...b.slice(2)+'1827'+b.slice(0,2)].reduce((r,d)=>(r*10+Number(d))%97,0)===1
+ }
+ if(key==='کد ملی'){
+  if(!/^\d{10}$/.test(n)||/^(\d)\1+$/.test(n))return false
+  const rem=[...n.slice(0,9)].reduce((sum,d,i)=>sum+Number(d)*(10-i),0)%11
+  return Number(n[9])===(rem<2?rem:11-rem)
  }
  if(key==='شماره نظام روانشناسی')return /^[1-9]\d*$/.test(n)
  return null
@@ -457,9 +566,14 @@ function Checks({client,r}:{client:SupabaseClient,r?:Candidate}){
  const [pending,setPending]=useState('')
  const [results,setResults]=useState<Record<string,string>>({})
  const [date,setDate]=useState('')
- const member=(r?.form['شماره نظام روانشناسی']||'').replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)&15)).trim()
+ const role=String(r?.form['مسیر']||'')
+ const member=String(r?.form['شماره نظام روانشناسی']||'').replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)&15)).trim()
  const birth=r?.form['تاریخ تولد شمسی']
+ const rawCard=String(r?.form['شماره کارت']||'').trim()
+ const cardMasked=/^\*{4}\d{4}$/.test(rawCard)
+ const cardCheckable=Boolean(rawCard)&&!cardMasked
  const labels:Record<string,string>={health:'تست اتصال جیبیت',registry:'استعلام نظام و پروانه',mobile:'شاهکار',card:'مالکیت کارت',iban:'مالکیت شبا'}
+ const availableKinds=!r?['health']:role==='abroad'?[]:[...(role!=='md'&&member?['registry']:[]),'mobile',...(cardCheckable?['card']:[]),'iban']
  async function check(kind:string){
  if(pending)return
  if(['mobile','card','iban'].includes(kind)&&!window.confirm('استعلام «'+labels[kind]+'» با ارسال اطلاعات لازم به جیبیت انجام می‌شود و ممکن است هزینه داشته باشد. ادامه می‌دهید؟'))return
@@ -471,19 +585,41 @@ function Checks({client,r}:{client:SupabaseClient,r?:Candidate}){
  const messages:Record<string,string>={connected:'توکن دریافت شد. استعلام بانکی انجام نشد.',matched:'مطابقت دارد',mismatch:'مغایرت دارد',keys_missing:'کلیدهای جیبیت تنظیم نشده‌اند',timeout:'مهلت ارتباط تمام شد. نتیجه نامشخص است.',denied:'دسترسی مدیریت را بررسی کنید',birth_date_required:'تاریخ تولد شمسی معتبر لازم است',invalid_bank_input:'شماره بانکی را بررسی کنید',invalid_code:'کد ملی را بررسی کنید',invalid_mobile:'شماره موبایل را بررسی کنید',invalid_member:'شماره عضویت را بررسی کنید',not_found:'نتیجه قطعی دریافت نشد. سامانه رسمی را بررسی کنید.'}
  if(kind==='registry'&&d?.status==='found'){
  const same=d.same===true
- const types=['تخصصی','تخصصی جدید','ملی'].filter((_,i)=>d.licenses[i]===true)
- msg='شماره عضویت یافت شد · '+(same?'نام مطابق است':'نام متفاوت است، بررسی دستی لازم است')+' · '+(types.length?'در فیلتر پروانه '+types.join('، ')+' یافت شد. تاریخ اعتبار را جداگانه بررسی کنید.':'وضعیت پروانه قطعی نیست.')
+ const namePart=same?'نام مطابق است':'نام متفاوت است ('+(d.profile_name||'نامشخص')+')'
+ if(d.membership){
+  const m=d.membership
+  const memPart='عضویت: '+m.status+(m.expiry?' (تا '+m.expiry+')':'')
+  let licPart=''
+  if(d.license){
+   licPart=' · پروانه ثبت‌شده ('+d.license.number+'): '+d.license.status+(d.license.expiry?' (تا '+d.license.expiry+')':'')
+  }else if(Array.isArray(d.licenses_list)&&d.licenses_list.length){
+   licPart=' · پروانه‌های پرونده: '+d.licenses_list.map((l:{number:string;status:string;expiry?:string;type?:string})=>`${l.number}${l.type?' '+l.type:''}: ${l.status}${l.expiry?' تا '+l.expiry:''}`).join(' | ')
+  }else{
+   licPart=' · پروانه‌ای در پرونده ثبت نشده است'
+  }
+  msg='پرونده نظام یافت شد · '+namePart+' · '+memPart+licPart
+ }else if(Array.isArray(d.licenses)){
+  const types=['تخصصی','تخصصی جدید','ملی'].filter((_,i)=>d.licenses[i]===true)
+  msg='شماره عضویت یافت شد · '+namePart+' · '+(types.length?'در فیلتر پروانه '+types.join('، ')+' یافت شد. تاریخ اعتبار را جداگانه بررسی کنید.':'وضعیت پروانه قطعی نیست.')
+ }
  }else if(messages[d?.status])msg=messages[d.status]
  else if(/^(token|provider)_http_\d+$/.test(d?.status))msg='خطای '+(d.status.startsWith('token')?'دریافت توکن':'استعلام')+' جیبیت '+d.status.slice(-3)
  }catch{}
  setResults(old=>({...old,[kind]:msg+' · '+new Date().toLocaleTimeString('fa-IR')}))
  setPending('')
  }
+ if(r&&role==='abroad'){
+ return <section className="my-3 rounded-xl border border-current/20 p-3 space-y-1 text-sm">
+ <strong>بررسی دستی (متقاضی خارج از ایران)</strong>
+ <p className="m-0">این پرونده از مسیر خارج از کشور ثبت شده و استعلام داخلی (جیبیت/نظام) ندارد. مدارک پیوست و شماره واتساپ را به‌صورت دستی بررسی کنید.</p>
+ </section>
+ }
  return <section className="my-3 rounded-xl border border-current/20 p-3 space-y-2">
  <strong>{r?'بررسی عضویت و مالکیت':'اتصال جیبیت'}</strong>
  <p className="text-sm">{r?'نتایج فقط در همین صفحه نمایش داده می‌شوند و وضعیت درخواست را تغییر نمی‌دهند.':'فقط دریافت توکن، بدون ارسال مشخصات متقاضی'}</p>
+ {r&&cardMasked&&<p className="text-xs">شماره کارت هنگام ثبت درخواست استعلام شده و برای حفظ محرمانگی به‌صورت ماسک‌شده نگهداری می‌شود.</p>}
  {r&&!birth&&<label className="block">تاریخ تولد شمسی برای کارت و شبا (ذخیره نمی‌شود) <input dir="ltr" className="bg-transparent border rounded-lg p-2 max-w-full" value={date} placeholder="1372/05/09" maxLength={10} onChange={e=>{setDate(e.target.value);setResults(old=>({...old,card:'',iban:''}))}} disabled={!!pending}/></label>}
- <div className="flex flex-wrap gap-2">{(r?['registry','mobile','card','iban']:['health']).map(k=><button type="button" className="border rounded-lg px-3 py-2" key={k} disabled={!!pending} onClick={()=>check(k)}>{pending===k?'در حال بررسی…':labels[k]}</button>)}
+ <div className="flex flex-wrap gap-2">{availableKinds.map(k=><button type="button" className="border rounded-lg px-3 py-2" key={k} disabled={!!pending} onClick={()=>check(k)}>{pending===k?'در حال بررسی…':labels[k]}</button>)}
  {r&&/^\d{1,10}$/.test(member)&&<a className="underline p-2" target="_blank" rel="noreferrer" href={'https://my.pcoiran.ir/member/?mem_id='+member+'&submit=جستجو'}>مشاهده در سامانه نظام</a>}</div>
  <div role="status">{Object.entries(results).map(([k,v])=>v?<p key={k}>{labels[k]} · {v}</p>:null)}</div></section>
 }
@@ -523,8 +659,8 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
  }
  async function file(id:string){
  const {data,error}=await client.rpc('partner_file',{file_id:id})
- if(error||!data)return message('دریافت مدرک ممکن نشد.')
- const a=document.createElement('a');a.href=data;a.download='document.'+(data.startsWith('data:image/png')?'png':data.startsWith('data:image/jpeg')?'jpg':'pdf');a.click()
+ if(error||typeof data!=='string'||!data)return message('دریافت مدرک ممکن نشد.')
+ downloadDataUrl(data,'document.'+(data.startsWith('data:image/png')?'png':data.startsWith('data:image/jpeg')?'jpg':'pdf'))
  }
  return <div dir="rtl" className="space-y-4">
   <Backup client={client}/>
@@ -532,26 +668,29 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
   {msg&&<p role="status">{msg}</p>}
   {!rows&&!msg&&<p>در حال دریافت فرم‌ها…</p>}
   {rows?.length===0&&<p>درخواستی ثبت نشده است.</p>}
-  {rows?.map(r=><article key={r.id} className="rounded-2xl border border-current/20 p-4">
-   <h3 className="font-bold">{r.form['نام و نام خانوادگی']} · {r.form['شهر محل فعالیت']} · {r.signed?'قرارداد ثبت شد':blocked(r)?'ایمیل برگشتی یا مسدود':r.phase==='correction'?'در انتظار اصلاح':reviewLabels[r.phase]}</h3>
+  {rows?.map(r=>{
+   const isSigned=r.signed||r.phase==='signed'
+   return <article key={r.id} className="rounded-2xl border border-current/20 p-4">
+   <h3 className="font-bold">{r.form['نام و نام خانوادگی']||'بدون نام'} · {r.form['شهر محل فعالیت']||'—'} · {isSigned?'قرارداد ثبت شد':blocked(r)?'ایمیل برگشتی یا مسدود':r.phase==='correction'?'در انتظار اصلاح':reviewLabels[r.phase]||r.phase}</h3>
    <Checks {...{key:r.id+':'+r.rev,client,r}}/>
-   {r.phase==='invited'&&!r.signed&&<InviteChat {...{key:'chat:'+r.id+':'+r.rev}} client={client} r={r}/>}
-   {r.phase==='invited'&&r.gateway&&<GatewayReview {...{key:'gw:'+r.id+':'+r.rev}} r={r}/>}
+   {r.phase==='invited'&&!isSigned&&<InviteChat {...{key:'chat:'+r.id+':'+r.rev}} client={client} r={r}/>}
+   {r.phase==='invited'&&!isSigned&&r.gateway&&<GatewayReview {...{key:'gw:'+r.id+':'+r.rev}} r={r}/>}
    <Review {...{key:r.rev}} r={r} busy={busy} run={(...args)=>run(r,...args)}/>
    <details><summary className="cursor-pointer font-bold">مشاهده فرم کامل و مدارک</summary>
-   <dl className="my-4">{Object.entries(r.form as Record<string,string>).sort(([a],[b])=>groupFor(a).localeCompare(groupFor(b),'fa')).map(([k,v],index,entries)=>{
+   <dl className="my-4">{Object.entries(r.form as Record<string,string|null|undefined>).sort(([a],[b])=>groupFor(a).localeCompare(groupFor(b),'fa')).map(([k,raw],index,entries)=>{
+    const v=typeof raw==='string'?raw:''
     const ok=formatCheck(k,v)
     return <div key={k} className="grid gap-1 border-b border-current/10 py-3 sm:grid-cols-3">
      {(!index||groupFor(entries[index-1][0])!==groupFor(k))&&<dt className="sm:col-span-3 font-bold pt-2">{groupFor(k)}</dt>}
      <dt className="opacity-75">{k==='Timestamp'?'زمان ثبت':k}</dt>
      <dd className="sm:col-span-2 whitespace-pre-wrap break-words" style={{overflowWrap:'anywhere'}}>
-      {v.startsWith('private:')?<button className="underline" onClick={()=>file(v.slice(8))}>دریافت مدرک</button>:/^https:\/\/drive\.google\.com\//.test(v)?v.split(/,\s*/).map((u,i)=>/^https:\/\/drive\.google\.com\//.test(u)&&<a key={i} href={u} target="_blank" rel="noopener noreferrer" className="underline ml-3">مشاهده مدرک {i+1}</a>):<bdi>{v||'—'}</bdi>}
+      {v.startsWith('private:')?<button type="button" className="underline" onClick={()=>file(v.slice(8))}>دریافت مدرک</button>:/^https:\/\/drive\.google\.com\//.test(v)?v.split(/,\s*/).map((u,i)=>/^https:\/\/drive\.google\.com\//.test(u)&&<a key={i} href={u} target="_blank" rel="noopener noreferrer" className="underline ml-3">مشاهده مدرک {i+1}</a>):<bdi>{v||'—'}</bdi>}
       {ok!==null&&<small className="block font-bold">{ok?'ساختار قابل قبول':'نیاز به بررسی ساختار شماره'}</small>}
      </dd></div>
    })}</dl>
    </details>
-   {r.signed&&<button onClick={contracts}>بررسی در بخش قراردادها</button>}
-  </article>)}
+   {isSigned&&<button type="button" onClick={contracts}>بررسی در بخش قراردادها</button>}
+  </article>})}
  </div>
 }
 
@@ -559,7 +698,7 @@ function groupFor(key:string){
  if(/آپلود|تصویر|فایل/.test(key))return 'مدارک'
  if(/شبا|شماره کارت|تعرفه/.test(key))return 'اطلاعات مالی'
  if(/استعلام|تطبیق|بررسی/.test(key))return 'نتایج استعلام'
- if(/دانشگاه|مدرک|رشته|سابقه|تخصص|مشاوره|نظام|شهر/.test(key))return 'مشخصات حرفه‌ای'
+ if(/دانشگاه|مدرک|رشته|سابقه|تخصص|مشاوره|نظام|پروانه|شهر/.test(key))return 'مشخصات حرفه‌ای'
  return 'مشخصات و ارتباط'
 }
 const viewer = `<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
@@ -643,9 +782,11 @@ function GatewayReview({r}:{client?:SupabaseClient,r:Candidate,refresh?:()=>void
 }
 
 function InviteChat({client,r}:{client:SupabaseClient,r:Candidate}){
- const number=contactNumber(r.form['واتساپ']||r.form['شماره موبایل']||'')
+ const number=contactNumber(String(r.form['واتساپ']||r.form['شماره موبایل']||''))
+ const expired=Boolean(r.deadline&&Date.parse(r.deadline)<=Date.now())
  const [busy,lock]=useState(false),[msg,say]=useState('')
  if(!number)return null
+ if(expired)return <p className="text-sm text-[var(--pnh-error)]">دعوت‌نامه منقضی شده؛ پیش از ارسال در واتساپ، «ارسال مجدد دعوت‌نامه» را بزنید.</p>
  async function open(){
   if(!confirm('لینک خصوصی همین قرارداد برای شماره +'+number+' در واتساپ آماده شود؟ ارسال نهایی با شماست.'))return
   lock(true)
@@ -657,6 +798,6 @@ function InviteChat({client,r}:{client:SupabaseClient,r:Candidate}){
    say('متن و لینک خصوصی کپی شد. در گفت‌وگوی متقاضی جای‌گذاری و ارسال کنید.')
   }catch{say('اعتبار دعوت‌نامه و دسترسی کپی را بررسی کنید.')}finally{lock(false)}
  }
- return <div><button disabled={busy} onClick={open} className="underline">آماده‌سازی قرارداد برای واتساپ</button>
+ return <div><button type="button" disabled={busy} onClick={open} className="underline">آماده‌سازی قرارداد برای واتساپ</button>
  {msg&&<p role="status">{msg} {msg.includes('کپی شد')&&<a href={'https://wa.me/'+number} target="_blank" rel="noopener noreferrer" className="underline">باز کردن واتساپ</a>}</p>}</div>
 }
