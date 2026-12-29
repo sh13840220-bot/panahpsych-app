@@ -1,10 +1,18 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft,Bug,MessagesSquare,Send,Bell,FileText } from 'lucide-react';
 import { Admin } from './Account';
 import { ArticlesModeration } from './ArticlesModeration';
 import { Alert, Button, Field, Modal, Textarea } from '../ui';
 import './operations.css';
+import '../operations/owner.css';
+import { OwnerNotifications } from '../operations/OwnerNotifications';
+
+const Ledger = lazy(() => import('../operations/Ledger'));
+function initialArea() {
+  const section = new URLSearchParams(location.search).get('section') || '';
+  return ['applications','contracts','tickets','articles','push','ledger'].includes(section) ? section : 'summary';
+}
 
 const formatSheba = (raw?: string | null) => {
   const clean = String(raw || '').replace(/[\s-]/g, '').toUpperCase();
@@ -40,13 +48,14 @@ function downloadDataUrl(dataUrl: string, filename: string) {
 }
 
 const sections = [
- ['summary','نمای کلی',LayoutDashboard],['payments','پرداخت‌ها',Wallet],['gateways','تراکنش درگاه‌ها',Receipt],
- ['income','گزارش مالی',ChartColumn],['bank','تغییر شبا',Landmark],['clients','مراجعین',Users],
+ ['summary','نمای کلی',LayoutDashboard],['ledger','دفتر مالی',BookOpen],['push','اعلان‌های مدیر',Bell],['payments','پرداخت‌ها',Wallet],['gateways','تراکنش درگاه‌ها',Receipt],
+ ['income','ناخالص نوبت‌ها',ChartColumn],['bank','تغییر شبا',Landmark],['clients','مراجعین',Users],
  ['team','درمانگران',UserRoundCheck],['visits','نوبت‌ها',CalendarDays],['rates','تعرفه‌ها',Receipt],
  ['offices','مطب‌ها',MapPin],['applications','درخواست‌های همکاری',ClipboardList],['contracts','قراردادها',FileSignature],['tests','آزمون‌ها',BookOpen],
- ['articles','مقالات و نظرات',FileText],['tickets','تیکت‌ها',MessagesSquare],['bugs','گزارش باگ‌ها',Bug],['push','اعلان‌های مرورگر',Bell],['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
+ ['articles','مقالات و نظرات',FileText],['tickets','تیکت‌ها',MessagesSquare],['bugs','گزارش باگ‌ها',Bug],['site','مدیریت سایت',Settings2],['log','تاریخچه مدیریت',ClipboardList]
 ] as const;
 const labels:Record<string,string>={
+ 'cash/record':'ثبت سند مالی','cash/void':'ابطال سند مالی',
  paused:'رزرو متوقف', 'clients/paused':'توقف رزرو مراجع','clients/resume':'بازگشایی رزرو مراجع',active:'فعال', inactive:'غیرفعال',waiting:'منتظر پرداخت',confirmed:'قطعی',review:'بررسی رسید',late:'پرداخت دیرهنگام',
  attention:'نیازمند بررسی',cancelled:'لغوشده',expired:'پایان مهلت',rejected:'رد شده',booked:'رزرو قطعی',registered:'بدون رزرو قطعی',
  open:'آزاد',held:'در انتظار پرداخت یا بررسی',closed:'بسته',approved:'تأیید شده',pending:'در انتظار بررسی',
@@ -85,7 +94,7 @@ const cards=[
 ];
 const texts=['title','intro','banner','articleTitle','articleBody'];
 export function Operations({client}:{client:SupabaseClient}){
- const [area,setArea]=useState(new URLSearchParams(location.search).get('section')==='applications'?'applications':'summary'),[term,setTerm]=useState(''),[state,setState]=useState('');
+ const [area,setArea]=useState(initialArea),[term,setTerm]=useState(''),[state,setState]=useState('');
  const [page,setPage]=useState(0),[from,setFrom]=useState(''),[to,setTo]=useState('');
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [rev,refresh]=useState(0),[busy,setBusy]=useState(false);
@@ -104,13 +113,17 @@ export function Operations({client}:{client:SupabaseClient}){
  const [createError,setCreateError]=useState('');
  const [createdAccount,setCreatedAccount]=useState<{username:string;email:string;phone:string;full_name:string;initial_password:string;upgraded?:boolean}|null>(null);
  const [credsCopied,setCredsCopied]=useState(false);
- const dates=!['applications','bank','team','rates','offices','site','push','articles'].includes(area);
+ const dates=!['applications','bank','team','rates','offices','site','push','ledger','articles'].includes(area);
  function go(next:string,status=''){
+   const url=new URL(location.href);
+   if (['applications','contracts','tickets','articles','push','ledger'].includes(next)) url.searchParams.set('section',next);
+   else url.searchParams.delete('section');
+   history.replaceState(history.state,'',url);
    setArea(next);setPage(0);setTerm('');setState(status);setNotice('');setError('');setData(null);refresh(x=>x+1);
    document.querySelector('.ops')?.scrollIntoView({block:'start'});
  }
  useEffect(()=>{
-   if(area==='applications'||area==='bank'||area==='articles')return;
+   if(area==='ledger'||area==='applications'||area==='bank'||area==='articles')return;
    let active=true;
    setData(null);setError('');
    if(dates&&from&&to&&from>to){setError('تاریخ شروع بعد از پایان است.');return}
@@ -280,12 +293,13 @@ export function Operations({client}:{client:SupabaseClient}){
  <label>از <input type="date" value={from} onChange={e=>{setFrom(e.target.value);setPage(0)}}/></label>
  <label>تا <input type="date" value={to} onChange={e=>{setTo(e.target.value);setPage(0)}}/></label>
  <button onClick={()=>{setFrom('');setTo('');setPage(0)}}>همه زمان‌ها</button></div>}
- {!['applications','summary','bank','site','tests','income','push','articles'].includes(area)&&<div className="ops-tools">
+ {!['applications','summary','bank','site','tests','income','push','ledger','articles'].includes(area)&&<div className="ops-tools">
  <input type="search" placeholder="جست‌وجوی نام یا کد…" aria-label="جست‌وجو" value={term} onChange={e=>{setTerm(e.target.value);setPage(0)}}/>
  {filters[area]&&<select aria-label="وضعیت" value={state} onChange={e=>{setState(e.target.value);setPage(0)}}><option value="">همه وضعیت‌ها</option>{filters[area].map(k=><option key={k} value={k}>{labels[k]}</option>)}</select>}
  </div>}
  {notice&&<p role="status">{notice}</p>}
- {area==='applications'?<Applications client={client} rev={rev} contracts={()=>go('contracts')}/>:area==='bank'?<Admin client={client}/>:area==='articles'?<ArticlesModeration client={client} initialState={state||'queue'} rev={rev}/>:error?<p role="alert">{error}</p>:!data?<p role="status">در حال دریافت…</p>:area==='summary'?<>
+ {area==='push'&&<OwnerNotifications client={client} rev={rev} go={next=>{setFrom('');setTo('');go(next)}}/>}
+ {area==='ledger'?<Suspense fallback={<p role="status">در حال دریافت…</p>}><Ledger client={client} rev={rev}/></Suspense>:area==='applications'?<Applications client={client} rev={rev} contracts={()=>go('contracts')}/>:area==='bank'?<Admin client={client}/>:area==='articles'?<ArticlesModeration client={client} initialState={state||'queue'} rev={rev}/>:error?<p role="alert">{error}</p>:!data?<p role="status">در حال دریافت…</p>:area==='summary'?<>
  <h3>نیاز به رسیدگی · همه زمان‌ها</h3>
  <div className="ops-queue">{[['applications_pending','درخواست همکاری منتظر بررسی','applications',''],['contracts_pending','قرارداد منتظر تأیید نهایی','contracts','pending'],['review','رسید و پرداخت دیرهنگام','payments','attention'],['bank','تغییر شبا','bank',''],['manual','پیگیری درگاه','gateways','manual'],['articles_queue','مقاله و نظر منتظر تأیید','articles','queue'],['tickets','تیکت در انتظار پاسخ','tickets','open'],['bugs','گزارش باگ باز','bugs','open']].map(([k,l,a,s])=><button key={k} onClick={()=>{setFrom('');setTo('');go(a,s)}}><b>{num(data[k])}</b>{l}<ArrowLeft size={15}/></button>)}</div>
  <h3>عملکرد در بازه انتخابی</h3>
@@ -293,6 +307,7 @@ export function Operations({client}:{client:SupabaseClient}){
  <p>مبالغ بر اساس تاریخ ثبت سفارش و نوبت‌ها بر اساس زمان جلسه، به وقت تهران محاسبه می‌شوند.</p>
  {!!data.trend?.length&&<><h3>آخرین روزهای دارای پرداخت قطعی</h3>{data.trend.map(t=><div className="ops-trend" key={t.day}><span>{new Date(t.day).toLocaleDateString('fa-IR')}</span><meter min={0} max={Math.max(...data.trend!.map(x=>x.total))} value={t.total}/><span>{num(t.n)} مورد · {num(t.total)} تومان</span></div>)}</>}
  </>:area==='push'?<>
+
  <p>آمار کاربران و درمانگرانی که اجازه دریافت اعلان مرورگر (Web Push) را فعال کرده‌اند.</p>
  <div className="ops-cards">
    <div><span>کل مشترکین فعال</span><strong>{num(data.total)}</strong></div>
@@ -300,7 +315,7 @@ export function Operations({client}:{client:SupabaseClient}){
    <div><span>درمانگران</span><strong>{num(data.therapist)}</strong></div>
    <div><span>مهمان‌ها</span><strong>{num(data.guest)}</strong></div>
  </div>
- <p>برای ارسال نوتیفیکیشن انبوه، پس از تنظیم کلید VAPID در متغیرهای محیطی (<code>VITE_VAPID_PUBLIC_KEY</code> و <code>VAPID_PRIVATE_KEY</code>)، ارسال مستقیم از طریق Edge Function فعال می‌شود.</p>
+
  </>:area==='site'?<>
  <p>تغییرات در بازدید بعدی اعمال می‌شوند. نمایش درگاه به تنظیمات سرور هم وابسته است. لینک بلو را فقط وقتی ببندید که روش دیگری در دسترس است.</p>
  {texts.map(k=><form key={k} onSubmit={e=>{e.preventDefault();const v=String(new FormData(e.currentTarget).get('v')||'').trim();void act('site',k,String(data[k]),v,'انتشار تغییر «'+labels[k]+'» روی سایت؟')}}>

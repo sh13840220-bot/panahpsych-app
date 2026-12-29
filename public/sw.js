@@ -13,7 +13,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title || 'پنل درمانگران پناه', {
       body: payload.body || '',
-      icon: '/assets/images/panah_logo_light.webp',
+      icon: self.location.hostname === 'admin.panahpsych.ir' ? '/owner-icon.png' : '/assets/images/panah_logo_light.webp',
+      tag: payload.tag || undefined,
       dir: 'rtl',
       lang: 'fa',
       data: { url: payload.url || '/' },
@@ -23,16 +24,20 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+  let targetUrl = self.location.origin + '/';
+  try {
+    const url = new URL(event.notification.data?.url || '/', self.location.origin);
+    if (url.origin === self.location.origin) targetUrl = url.href;
+  } catch { /* Fall back to the same origin. */ }
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
-        if ('focus' in client && client.url.includes(self.location.origin)) {
-          client.focus();
+        if ('focus' in client && new URL(client.url).origin === self.location.origin) {
+          if (client.url === targetUrl) return client.focus();
           if ('navigate' in client && targetUrl) {
-            return client.navigate(targetUrl);
+            return client.navigate(targetUrl).then(next => (next || client).focus());
           }
-          return;
+          return client.focus();
         }
       }
       if (self.clients.openWindow) {
