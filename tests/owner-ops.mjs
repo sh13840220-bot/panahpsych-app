@@ -47,8 +47,8 @@ await db.exec(sql('20261212115400_owner'));
 const articleSql = sql('20261219150000_articles');
 await db.exec(articleSql.slice(articleSql.indexOf('create or replace function therapist_private.is_owner('),
   articleSql.indexOf('create or replace function therapist_private.is_verified_pro(')));
-await db.exec(sql('20261229205644_owner_ledger'));
-await db.exec(sql('20261229205645_owner_notifications'));
+await db.exec(sql('20261229211536_owner_ledger'));
+await db.exec(sql('20261229211849_owner_notifications'));
 
 async function call(who, fn, ...params) {
   return db.transaction(async tx => {
