@@ -1,0 +1,72 @@
+.ops .owner-primary, .cash-period button[aria-pressed=true] {
+  background: var(--pnh-btn-bg);
+  color: var(--pnh-btn-text);
+  border-color: transparent;
+}
+.cash-top, .cash-buttons, .cash-period, .cash-filter, .cash-filter label,
+.cash-metrics span, .owner-push > strong {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.cash-top {justify-content:space-between; margin-block:14px;}
+.cash-period {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto auto; align-items:end; margin-block:18px;}
+.cash-period label, .cash-fields label {display:grid; gap:5px; font-size:.84rem; min-width:0;}
+.cash-period input {width:100%; text-align:center;}
+.cash-metrics, .cash-fields {display:grid; gap:12px; grid-template-columns:repeat(3,minmax(0,1fr));}
+.cash-metrics > div, .cash-form {
+  padding:16px;
+  background:var(--pnh-surface-elevated);
+  border:1px solid var(--pnh-border);
+  border-radius:var(--pnh-radius-md);
+}
+.cash-metrics > div:last-child {background:var(--pnh-surface-muted);}
+.cash-metrics span {font-size:.86rem;}
+.cash-metrics b {display:block; text-align:right; font-size:clamp(1.05rem,1.8vw,1.4rem); margin-top:10px;}
+.cash-metrics svg {color:var(--pnh-primary-text);}
+.cash-metrics > div:nth-child(2) svg {color:var(--pnh-accent-strong);}
+.cash-fields {grid-template-columns:repeat(2,minmax(0,1fr)); margin-block:14px;}
+.cash-form input, .cash-form select {background:var(--pnh-surface);}
+.cash-form .ops-tools {margin-bottom:0;}
+.cash-guide, .cash-row summary {color:var(--pnh-primary-text); font-size:.86rem;}
+.cash-guide {margin:10px 0 20px;}
+.cash-filter label {flex:1 1 185px; flex-wrap:nowrap; min-width:0; position:relative;}
+.cash-filter svg {position:absolute; inset-inline-start:10px;}
+.cash-filter input {width:100%; padding-inline-start:32px;}
+.cash-filter select {flex:1 1 126px; padding-inline:8px;}
+.cash-row {display:grid;grid-template-columns:minmax(0,1fr) auto; gap:6px 12px; border-top:1px solid var(--pnh-divider); padding:14px 0;}
+.cash-row > div + div {text-align:end; font-weight:700; max-width:190px;}
+.cash-row details {grid-column:1/-1;}
+.cash-row small {display:block; text-align:right;}
+.cash-row p {margin:2px 0; font-weight:400;}
+.owner-push .owner-event {width:100%; margin-bottom:6px; justify-content:space-between;flex-wrap:wrap;}
+.owner-event small {margin-inline-start:auto;}
+.cash-book [role=alert], .owner-push [role=alert] {color:var(--pnh-error);}
+.cash-print {display:none;}
+@media (max-width:660px) {
+  .cash-period, .cash-filter {display:grid; grid-template-columns:repeat(2,minmax(0,1fr));}
+  .cash-filter label {grid-column:1/-1;}
+  .cash-filter select:last-child {grid-column:1/-1;}
+  .cash-metrics, .cash-fields {grid-template-columns:1fr; gap:8px;}
+  .cash-metrics > div {display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px;}
+  .cash-metrics b {margin-top:0;}
+  .cash-metrics span {flex-shrink:0;}
+  .cash-buttons button, .cash-period button {flex:1; padding-inline:8px; white-space:nowrap;}
+  .cash-buttons, .cash-filter label {width:100%;flex-basis:100%;}
+  .cash-row > div + div {max-width:136px;}
+}
+@media print {
+  @page cash {size:A4 landscape; margin:12mm;}
+  html:has(.cash-print), html body[class]:has(.cash-print) {background:white !important; color:black !important; transition:none !important;}
+  body:has(.cash-print) > :not(.cash-print) {display:none !important;}
+  .cash-print {display:block; page:cash; font-family:var(--pnh-font-body); font-size:10pt; line-height:1.55; color:#152717; background:white;}
+  .cash-print h1 {font-size:16pt;font-weight:bold;}
+  .cash-print table {margin-top:4mm; width:100%;border-collapse:collapse; table-layout:fixed;}
+  .cash-print th, .cash-print td {border:1px solid #889180; padding:2mm; text-align:right; overflow-wrap:anywhere;}
+  .cash-print th {background:#e2e4dd; print-color-adjust:exact;}
+  .cash-print th:nth-child(1), .cash-print th:nth-child(5) {width:12%;}
+  .cash-print th:nth-child(3) {width:27%;}
+  .cash-print tr {break-inside:avoid;}
+  .cash-print thead {display:table-header-group;}
+}

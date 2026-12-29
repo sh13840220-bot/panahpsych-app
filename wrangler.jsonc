@@ -1,0 +1,10 @@
+{
+  "name": "panahpsych-app",
+  "compatibility_date": "2026-12-17",
+  "observability": { "enabled": true },
+  "build": { "command": "bun run build" },
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

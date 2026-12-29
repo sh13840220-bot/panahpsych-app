@@ -1,0 +1,12 @@
+{
+  "name": "مدیریت پناه",
+  "short_name": "مدیریت پناه",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#E2E4DD",
+  "theme_color": "#20301E",
+  "icons": [{ "src": "/owner-icon.png", "sizes": "192x192", "type": "image/png" }]
+}
