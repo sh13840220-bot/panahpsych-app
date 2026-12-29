@@ -10,18 +10,18 @@ const titles = {
   articles: 'مقاله برای بررسی',
 };
 type Status = {
+  publicKey?: string;
   count: number;
   enabled: boolean;
   pending: number;
   accepted: string | null;
   events: { topic: keyof typeof titles; created_at: string }[];
 };
-const key = (import.meta as unknown as { env: Record<string, string> }).env.VITE_VAPID_PUBLIC_KEY?.trim();
 const time = (stamp: string) => new Date(stamp).toLocaleString('fa-IR', {
   timeZone: 'Asia/Tehran', dateStyle: 'short', timeStyle: 'short',
 });
 
-async function subscription(enable: boolean) {
+async function subscription(enable: boolean, key = '') {
   if (!isPushSupported()) return null;
   if (enable && await Notification.requestPermission() !== 'granted') throw Error('denied');
   const reg = enable
@@ -72,7 +72,7 @@ export function OwnerNotifications({ client, rev, go }: {
     setError('');
     setMessage('');
     try {
-      const sub = action === 'revoke_all' ? null : await subscription(action === 'enable');
+      const sub = action === 'revoke_all' ? null : await subscription(action === 'enable', info?.publicKey);
       const json = sub?.toJSON();
       if (action !== 'revoke_all' && !json?.endpoint) throw Error();
       const { data, error } = await client.rpc('panah_owner_device', {
@@ -100,7 +100,7 @@ export function OwnerNotifications({ client, rev, go }: {
     <p>در آیفون ابتدا در Safari از منوی اشتراک‌گذاری، «افزودن به صفحهٔ اصلی» را بزنید و پنل را از همان آیکن باز کنید.</p>
     {!supported ? <p role="status">این مرورگر در حالت فعلی از اعلان پشتیبانی نمی‌کند.</p>
       : blocked ? <p role="status">اجازهٔ اعلان این سایت را در تنظیمات مرورگر باز کنید.</p>
-      : !key ? <p role="status">کلید عمومی اعلان در این نسخه تنظیم نشده است.</p> : null}
+      : info && !info.publicKey ? <p role="status">کلید عمومی اعلان هنوز آماده نیست. کمی بعد تازه‌سازی کنید.</p> : null}
     {info && <>
       <p>دستگاه‌های ثبت‌شده · {info.count.toLocaleString('fa-IR')}
         {info.enabled && '  /  در صف این دستگاه · ' + info.pending.toLocaleString('fa-IR')}</p>
@@ -109,7 +109,7 @@ export function OwnerNotifications({ client, rev, go }: {
         {info.enabled ? <>
           <button disabled={busy || blocked} onClick={() => change('test')}><BellRing size={17}/>اعلان آزمایشی</button>
           <button disabled={busy} onClick={() => change('disable')}>قطع اعلان این دستگاه</button>
-        </> : <button className="owner-primary" disabled={busy || !supported || blocked || !key}
+        </> : <button className="owner-primary" disabled={busy || !supported || blocked || !info.publicKey}
           onClick={() => change('enable')}><BellRing size={17}/>فعال‌سازی روی این دستگاه</button>}
         {info.count > 0 && <button disabled={busy} onClick={() => change('revoke_all')}>قطع همهٔ دستگاه‌ها</button>}
       </div>

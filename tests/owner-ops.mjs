@@ -12,6 +12,12 @@ await db.exec(`
   create role authenticated;
   create role service_role;
   create schema auth;
+  create schema vault;
+  create table vault.decrypted_secrets(name text primary key, decrypted_secret text);
+  create function vault.create_secret(value text,key_name text) returns void language sql as $$
+    insert into vault.decrypted_secrets values(key_name,value)
+  $$;
+  insert into vault.decrypted_secrets values ('owner_push_cron_secret',repeat('a',64));
   create schema therapist_private;
   create schema workshop_private;
   create schema contract_private;
@@ -62,6 +68,16 @@ for (const who of [null,user]) {
   await assert.rejects(call(who,'owner_device','status'));
 }
 await assert.rejects(call(owner,'owner_claim'));
+const token = 'a'.repeat(64);
+for (const who of [null,user,owner]) await assert.rejects(call(who,'owner_runtime',token));
+assert.equal(await call('service','owner_runtime','b'.repeat(64)),null);
+assert.equal((await call('service','owner_runtime',token)).publicKey,null);
+const pair = await call('service','owner_runtime',token,'x'.repeat(87),'y'.repeat(43));
+assert.equal(pair.publicKey,'x'.repeat(87));
+assert.deepEqual(await call('service','owner_runtime',token,'z'.repeat(87),'w'.repeat(43)),pair);
+const publicInfo = await call(owner,'owner_device','status');
+assert.equal(publicInfo.publicKey,pair.publicKey);
+assert(!JSON.stringify(publicInfo).includes(pair.privateKey));
 await assert.rejects(call(owner,'cash_report','2024-01-01','2026-01-02'));
 await assert.rejects(call(owner,'cash_record',...manual.map((v,i)=>i===3?'-3':v)));
 await call(owner,'cash_record',...manual);

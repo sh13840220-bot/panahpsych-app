@@ -1,25 +1,28 @@
-import { timingSafeEqual } from 'node:crypto';
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.112.2';
 import { dispatch, type Job } from './dispatch.ts';
 
 Deno.serve(async req => {
   const env = Deno.env;
-  const encoder = new TextEncoder();
-  const key = encoder.encode(env.get('OWNER_PUSH_CRON_SECRET') || '');
-  const supplied = encoder.encode(req.headers.get('x-panah-cron') || '');
-  if (req.method !== 'POST' || key.length < 32 || key.length !== supplied.length || !timingSafeEqual(key, supplied)) {
+  const token = req.headers.get('x-panah-cron') || '';
+  if (req.method !== 'POST' || !/^[a-f0-9]{64}$/.test(token)) {
     return new Response(null, { status: 403 });
   }
   try {
-    const subject = env.get('VAPID_SUBJECT')!;
-    const publicKey = env.get('VAPID_PUBLIC_KEY')!;
-    const privateKey = env.get('VAPID_PRIVATE_KEY')!;
-    if (!subject || !publicKey || !privateKey) throw Error();
-    webpush.setVapidDetails(subject, publicKey, privateKey);
     const db = createClient(env.get('SUPABASE_URL')!, env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    let runtime = await db.rpc('panah_owner_runtime', { p_token: token });
+    if (runtime.error) throw Error();
+    if (!runtime.data) return new Response(null, { status: 403 });
+    if (!runtime.data.publicKey) {
+      const pair = webpush.generateVAPIDKeys();
+      runtime = await db.rpc('panah_owner_runtime', {
+        p_token: token, p_public: pair.publicKey, p_private: pair.privateKey,
+      });
+      if (runtime.error || !runtime.data?.publicKey) throw Error();
+    }
+    webpush.setVapidDetails('https://panahpsych.ir', runtime.data.publicKey, runtime.data.privateKey);
     const { data, error } = await db.rpc('panah_owner_claim');
     if (error || !Array.isArray(data)) throw Error();
     const result = await dispatch(data as Job[], async (job, payload) => {

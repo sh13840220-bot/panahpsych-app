@@ -42,7 +42,7 @@ try {
       if (body.p_action==='enable') enabled=true;
       if (body.p_action==='disable') enabled=false;
       if (body.p_action==='test') pending++;
-      return answer({enabled,pending,count:+enabled,events:[{topic:'tickets',created_at:new Date().toISOString()}]});
+      return answer({enabled,pending,publicKey:'test-key',count:+enabled,events:[{topic:'tickets',created_at:new Date().toISOString()}]});
     }
     if (path==='/rest/v1/rpc/panah_cash_report') {
       const {p_start,p_end} = req.postDataJSON();

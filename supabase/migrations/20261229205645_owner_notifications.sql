@@ -75,6 +75,7 @@ begin
   elsif p_action is distinct from 'status' then raise exception 'invalid_action';
   end if;
   return jsonb_build_object(
+    'publicKey',(select decrypted_secret from vault.decrypted_secrets where name='owner_push_public'),
     'count',(select count(*) from therapist_private.owner_devices where owner_id=who),
     'enabled',exists(select from therapist_private.owner_devices where owner_id=who and endpoint=p_endpoint),
     'accepted',(select last_accepted from therapist_private.owner_devices where owner_id=who and endpoint=p_endpoint),
@@ -86,6 +87,30 @@ begin
 end $$;
 revoke all on function public.panah_owner_device(text,text,text,text) from public,anon,service_role;
 grant execute on function public.panah_owner_device(text,text,text,text) to authenticated;
+
+-- This RPC is exclusively for the sender. Initialize the signing pair once in Vault,
+-- even if scheduled invocations overlap. No signing material is stored in migrations.
+create function public.panah_owner_runtime(p_token text, p_public text default null, p_private text default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare pub text; priv text;
+begin
+  if length(coalesce(p_token,''))<>64 or not exists(
+    select from vault.decrypted_secrets where name='owner_push_cron_secret' and decrypted_secret=p_token
+  ) then return null; end if;
+  perform pg_advisory_xact_lock(hashtextextended('owner_push_vapid',1));
+  select decrypted_secret into pub from vault.decrypted_secrets where name='owner_push_public';
+  select decrypted_secret into priv from vault.decrypted_secrets where name='owner_push_private';
+  if pub is null and priv is null and p_public ~ '^[A-Za-z0-9_-]{87}$' and p_private ~ '^[A-Za-z0-9_-]{43}$' then
+    perform vault.create_secret(p_public,'owner_push_public');
+    perform vault.create_secret(p_private,'owner_push_private');
+    pub:=p_public;
+    priv:=p_private;
+  end if;
+  if (pub is null)<>(priv is null) then raise exception 'incomplete_push_configuration'; end if;
+  return jsonb_build_object('publicKey',pub,'privateKey',priv);
+end $$;
+revoke all on function public.panah_owner_runtime(text,text,text) from public,anon,authenticated;
+grant execute on function public.panah_owner_runtime(text,text,text) to service_role;
 
 -- Lease per device. A crash or timeout leaves each job eligible for a later retry.
 create function public.panah_owner_claim() returns jsonb

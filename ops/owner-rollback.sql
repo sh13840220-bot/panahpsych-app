@@ -8,6 +8,7 @@ drop trigger if exists notify_owner_article on therapist_private.articles;
 drop trigger if exists notify_owner_submission on therapist_private.articles;
 revoke all on function public.panah_cash_report(date,date), public.panah_cash_void(uuid,text),
   public.panah_cash_record(uuid,date,text,bigint,text,text,text,text),
-  public.panah_owner_device(text,text,text,text),public.panah_owner_claim(),public.panah_owner_ack(uuid,uuid,int)
+  public.panah_owner_device(text,text,text,text),public.panah_owner_claim(),public.panah_owner_ack(uuid,uuid,int),
+  public.panah_owner_runtime(text,text,text)
   from public,anon,authenticated,service_role;
 commit;
