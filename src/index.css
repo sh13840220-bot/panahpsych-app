@@ -8,7 +8,8 @@
 
 @font-face {
   font-family: 'AbarLow';
-  src: url('/fonts/AbarLow-Regular.woff') format('woff');
+  src: url('/fonts/AbarLow-Regular.woff2') format('woff2'),
+       url('/fonts/AbarLow-Regular.woff') format('woff');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -16,7 +17,8 @@
 
 @font-face {
   font-family: 'AbarLow';
-  src: url('/fonts/AbarLow-SemiBold.woff') format('woff');
+  src: url('/fonts/AbarLow-SemiBold.woff2') format('woff2'),
+       url('/fonts/AbarLow-SemiBold.woff') format('woff');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -24,7 +26,8 @@
 
 @font-face {
   font-family: 'AbarLow';
-  src: url('/fonts/AbarLow-Bold.woff') format('woff');
+  src: url('/fonts/AbarLow-Bold.woff2') format('woff2'),
+       url('/fonts/AbarLow-Bold.woff') format('woff');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -32,7 +35,8 @@
 
 @font-face {
   font-family: 'AbarLow';
-  src: url('/fonts/AbarLow-ExtraBold.woff') format('woff');
+  src: url('/fonts/AbarLow-ExtraBold.woff2') format('woff2'),
+       url('/fonts/AbarLow-ExtraBold.woff') format('woff');
   font-weight: 800;
   font-style: normal;
   font-display: swap;
@@ -40,7 +44,8 @@
 
 @font-face {
   font-family: 'AbarLow';
-  src: url('/fonts/AbarLow-Black.woff') format('woff');
+  src: url('/fonts/AbarLow-Black.woff2') format('woff2'),
+       url('/fonts/AbarLow-Black.woff') format('woff');
   font-weight: 900;
   font-style: normal;
   font-display: swap;
@@ -48,7 +53,8 @@
 
 @font-face {
   font-family: 'AbarMid';
-  src: url('/fonts/AbarMid-Regular.woff') format('woff');
+  src: url('/fonts/AbarMid-Regular.woff2') format('woff2'),
+       url('/fonts/AbarMid-Regular.woff') format('woff');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -56,7 +62,8 @@
 
 @font-face {
   font-family: 'AbarMid';
-  src: url('/fonts/AbarMid-SemiBold.woff') format('woff');
+  src: url('/fonts/AbarMid-SemiBold.woff2') format('woff2'),
+       url('/fonts/AbarMid-SemiBold.woff') format('woff');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -64,7 +71,8 @@
 
 @font-face {
   font-family: 'AbarMid';
-  src: url('/fonts/AbarMid-Bold.woff') format('woff');
+  src: url('/fonts/AbarMid-Bold.woff2') format('woff2'),
+       url('/fonts/AbarMid-Bold.woff') format('woff');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -72,7 +80,8 @@
 
 @font-face {
   font-family: 'AbarMid';
-  src: url('/fonts/AbarMid-ExtraBold.woff') format('woff');
+  src: url('/fonts/AbarMid-ExtraBold.woff2') format('woff2'),
+       url('/fonts/AbarMid-ExtraBold.woff') format('woff');
   font-weight: 800;
   font-style: normal;
   font-display: swap;
@@ -80,7 +89,8 @@
 
 @font-face {
   font-family: 'AbarMid';
-  src: url('/fonts/AbarMid-Black.woff') format('woff');
+  src: url('/fonts/AbarMid-Black.woff2') format('woff2'),
+       url('/fonts/AbarMid-Black.woff') format('woff');
   font-weight: 900;
   font-style: normal;
   font-display: swap;
