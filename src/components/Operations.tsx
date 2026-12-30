@@ -151,18 +151,25 @@ export function Operations({client}:{client:SupabaseClient}){
    setActReason('');setActError('');
    setPendingAct({op,item,expected,value,question});
  }
+ const isContractApproval=pendingAct?.op==='contracts'&&pendingAct?.value==='approved';
  async function confirmAct(e:FormEvent){
    e.preventDefault();
    if(!pendingAct||busy)return;
-   const reason=actReason.trim();
-   if(reason.length<3||reason.length>400){setActError('دلیل باید بین ۳ تا ۴۰۰ نویسه باشد.');return}
+   const trimmed=actReason.trim();
+   const reason=isContractApproval&&!trimmed?'تأیید قرارداد پس از بررسی مدارک و امضا':trimmed;
+   if(reason.length<3||reason.length>400){setActError(isContractApproval?'یادداشت باید بین ۳ تا ۴۰۰ نویسه باشد یا خالی بماند.':'دلیل باید بین ۳ تا ۴۰۰ نویسه باشد.');return}
    setBusy(true);setNotice('');setActError('');
    try{
      const res=await client.rpc('panah_manage',{op:pendingAct.op,item:pendingAct.item,expected:pendingAct.expected,new_value:pendingAct.value,reason});
-     if(res.error)throw Error();
+     if(res.error)throw res.error;
      setPendingAct(null);setActReason('');
-     setNotice('تغییر ثبت شد.');setPage(0);refresh(x=>x+1);
-   }catch{setActError('تغییر ثبت نشد. ممکن است رکورد تغییر کرده یا نوبت فعالی وجود داشته باشد. فهرست را تازه کنید.')}
+     setNotice(isContractApproval?'تأیید قرارداد ثبت شد.':'تغییر ثبت شد.');setPage(0);refresh(x=>x+1);
+   }catch(err:any){
+     const msg=String(err?.message||'');
+     if(msg.includes('conflict'))setActError('وضعیت این مورد قبلاً تغییر کرده است. فهرست را تازه کنید.');
+     else if(msg.includes('reason'))setActError('دلیل ثبت‌شده معتبر نیست. باید بین ۳ تا ۴۰۰ نویسه باشد.');
+     else setActError('تغییر ثبت نشد. ممکن است رکورد تغییر کرده یا دسترسی شما کافی نباشد. فهرست را تازه کنید.');
+   }
    finally{setBusy(false)}
  }
  async function openTicket(r:Row){
@@ -358,19 +365,19 @@ export function Operations({client}:{client:SupabaseClient}){
  <Modal
    open={Boolean(pendingAct)}
    onClose={()=>{if(!busy){setPendingAct(null);setActError('')}}}
-   title="تأیید عملیات مدیریت"
+   title={isContractApproval?'ثبت تأیید قرارداد':'تأیید عملیات مدیریت'}
    description={pendingAct?.question}
    closeLabel="بستن"
    size="sm"
  >
    <form onSubmit={confirmAct} className="space-y-4">
-     <Field label="دلیل تغییر برای تاریخچه مدیریت (بدون اطلاعات محرمانه)" htmlFor="ops-action-reason">
+     <Field label={isContractApproval?'یادداشت برای تاریخچه مدیریت (اختیاری)':'دلیل تغییر برای تاریخچه مدیریت (بدون اطلاعات محرمانه)'} htmlFor="ops-action-reason">
        <Textarea
          id="ops-action-reason"
          rows={3}
          maxLength={400}
-         required
-         placeholder="مثلاً: بررسی و رفع مشکل گزارش‌شده..."
+         required={!isContractApproval}
+         placeholder={isContractApproval?'در صورت نیاز توضیح کوتاهی بنویسید...':'مثلاً: بررسی و رفع مشکل گزارش‌شده...'}
          value={actReason}
          onChange={e=>setActReason(e.target.value)}
          disabled={busy}
