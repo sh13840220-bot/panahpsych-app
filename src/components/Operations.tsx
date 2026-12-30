@@ -109,6 +109,9 @@ export function Operations({client}:{client:SupabaseClient}){
  const [activeContract,setActiveContract]=useState<Record<string,any>|null>(null);
  const [contractLoading,setContractLoading]=useState(false);
  const [contractError,setContractError]=useState('');
+ const [activeTherapist,setActiveTherapist]=useState<Record<string,any>|null>(null);
+ const [therapistLoading,setTherapistLoading]=useState(false);
+ const [therapistError,setTherapistError]=useState('');
  const [createTarget,setCreateTarget]=useState<Row|null>(null);
  const [createError,setCreateError]=useState('');
  const [createdAccount,setCreatedAccount]=useState<{username:string;email:string;phone:string;full_name:string;initial_password:string;upgraded?:boolean}|null>(null);
@@ -194,6 +197,15 @@ export function Operations({client}:{client:SupabaseClient}){
    }catch{setContractError('دریافت سند حقوقی قرارداد ممکن نشد.')}
    finally{setContractLoading(false)}
  }
+ async function openTherapist(r:Row){
+   setActiveTherapist({id:r.id,full_name:r.title});setTherapistError('');setTherapistLoading(true);
+   try{
+     const res=await client.rpc('panah_therapist_details',{p_psychologist_id:r.id});
+     if(res.error||!res.data)throw Error();
+     setActiveTherapist(res.data);
+   }catch{setTherapistError('دریافت اطلاعات کامل درمانگر ممکن نشد.')}
+   finally{setTherapistLoading(false)}
+ }
  async function createPsychologistFromContract(){
    if(!createTarget||busy)return;
    setBusy(true);setCreateError('');setCredsCopied(false);
@@ -242,7 +254,7 @@ export function Operations({client}:{client:SupabaseClient}){
    <div style="grid-column:1/-1"><strong>نشانی قانونی درمانگر:</strong> ${esc(doc.address||'—')}</div>
    </div></div>
    <h2>خلاصه تعهدات و مواد اصلی (۱ تا ۲۵)</h2>
-   <p>۱. موضوع: همکاری درمانگر جهت ارائه خدمات مشاوره و روان‌درمانی به مراجعین معرفی‌شده از سوی پناه؛ مسئولیت علمی و بالینی با درمانگر است. ۲. مدت: یک سال شمسی از تاریخ امضا تا پایان دوره یادشده. ۳. کمیسیون پناه: ۲۲٪ از مبلغ هر جلسه. ۴. تسویه: حداکثر ظرف ۳۰ روز تقویمی به شماره شبای اعلام‌شده. ۵. محرمانگی و عدم دور زدن پلتفرم: تا ۱۲ ماه پس از آخرین جلسه، درمانگر مجاز به پذیرش مراجع پناه خارج از پلتفرم نیست. ۶. کلیه ۲۵ ماده قرارداد نسخه ${esc(doc.signed_terms?.version||snap.version||'2.0')} و ۵ پیوست (از جمله آیین‌نامه انضباطی) مورد پذیرش الکترونیکی طرف دوم قرار گرفته است.</p>
+   <p>۱. موضوع: همکاری درمانگر جهت ارائه خدمات مشاوره و روان‌درمانی به مراجعین معرفی‌شده از سوی پناه؛ مسئولیت علمی و بالینی با درمانگر است. ۲. مدت: یک سال شمسی از تاریخ امضا تا پایان دوره یادشده. ۳. کمیسیون پناه: ۲۲٪ از مبلغ هر جلسه. ۴. تسویه: حداکثر ظرف ۳۰ روز کاری به شماره شبای اعلام‌شده. ۵. محرمانگی و عدم دور زدن پلتفرم: تا ۱۲ ماه پس از آخرین جلسه، درمانگر مجاز به پذیرش مراجع پناه خارج از پلتفرم نیست. ۶. کلیه ۲۵ ماده قرارداد نسخه ${esc(doc.signed_terms?.version||snap.version||'2.0')} و ۵ پیوست (از جمله آیین‌نامه انضباطی) مورد پذیرش الکترونیکی طرف دوم قرار گرفته است.</p>
    ${doc.signature_data?`<div class="box"><strong>تصویر پیوست امضا:</strong><br><img src="${esc(doc.signature_data)}" style="max-height:140px;margin-top:8px"/></div>`:''}
    </body></html>`;
    const blobUrl=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
@@ -260,7 +272,10 @@ export function Operations({client}:{client:SupabaseClient}){
      label+' برای '+r.title+'؟ '+extra)}>{label}</button>;
    if(area==='payments'&&r.state==='review')return <>{button('تأیید و قطعی کردن نوبت','confirmed','فقط پس از تطبیق واریز '+num(r.amount)+' تومان با کد '+r.ref+' در بلو.')}{button('رد رسید','rejected','این کار پولی برگشت نمی‌دهد.')}</>;
    if(area==='clients')return r.state==='paused'?button('فعال کردن رزرو','resume'):button('توقف رزرو جدید','paused','نوبت‌های قبلی حفظ می‌شوند.');
-   if(area==='team')return r.state==='active'?button('غیرفعال کردن','inactive','ورود و رزرو جدید متوقف می‌شود.'):button('فعال کردن','active');
+   if(area==='team')return <>
+     <button disabled={busy} onClick={()=>void openTherapist(r)}>جزئیات کامل</button>
+     {r.state==='active'?button('غیرفعال کردن','inactive','ورود و رزرو جدید متوقف می‌شود.'):button('فعال کردن','active')}
+   </>;
    if(area==='visits'&&['open','closed'].includes(r.state))return r.state==='open'?button('بستن زمان','closed',date(r.stamp)):button('باز کردن زمان','open',date(r.stamp));
    if(area==='contracts'){
      const hasAccount=Boolean(r.detail&&(r.detail.includes('حساب فعال دارد')||r.detail.includes('حساب غیرفعال دارد')));
@@ -400,6 +415,64 @@ export function Operations({client}:{client:SupabaseClient}){
    </div>}
  </Modal>
  <Modal
+   open={Boolean(activeTherapist)}
+   onClose={()=>{if(!busy){setActiveTherapist(null);setTherapistError('')}}}
+   title={`پرونده کامل درمانگر · ${activeTherapist?.full_name??''}`}
+   closeLabel="بستن"
+   size="lg"
+ >
+   {activeTherapist&&<div className="space-y-4 text-sm">
+     {therapistLoading?<p className="text-[var(--pnh-text-muted)]">در حال دریافت اطلاعات کامل درمانگر…</p>:therapistError?<Alert tone="error">{therapistError}</Alert>:<>
+       <div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+         <div><strong>نام کامل:</strong> {activeTherapist.full_name||'—'}</div>
+         <div><strong>وضعیت:</strong> {nameOf(activeTherapist.status||'')}</div>
+         <div><strong>نام کاربری:</strong> <bdi dir="ltr">{activeTherapist.username||'—'}</bdi></div>
+         <div><strong>ایمیل ورود:</strong> <bdi dir="ltr">{activeTherapist.email||'—'}</bdi></div>
+         <div><strong>شماره تماس حساب:</strong> <bdi dir="ltr">{activeTherapist.phone||'—'}</bdi></div>
+         <div><strong>تخصص اصلی:</strong> {activeTherapist.specialty||'—'}</div>
+         <div><strong>تغییر رمز اولیه:</strong> {activeTherapist.must_change_password?'هنوز انجام نشده':'انجام شده ✓'}</div>
+         <div><strong>تاریخ ساخت حساب:</strong> {date(activeTherapist.created_at)||'—'}</div>
+       </div>
+       <div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+         <div className="sm:col-span-2 font-bold text-sm text-[var(--pnh-text)]">اطلاعات پروفایل حرفه‌ای</div>
+         <div><strong>مدرک تحصیلی:</strong> {activeTherapist.profile?.degree||'—'}</div>
+         <div><strong>شماره پروانه / نظام:</strong> <bdi dir="ltr">{activeTherapist.profile?.license||'—'}</bdi></div>
+         <div><strong>سابقه کار:</strong> {activeTherapist.profile?.experience||'—'}</div>
+         <div><strong>تخصص پروفایل:</strong> {activeTherapist.profile?.specialty||'—'}</div>
+         <div><strong>شماره تماس پروفایل:</strong> <bdi dir="ltr">{activeTherapist.profile?.phone||'—'}</bdi></div>
+         <div><strong>تاریخ تولد:</strong> <bdi dir="ltr">{activeTherapist.profile?.birth||'—'}</bdi></div>
+         <div><strong>شبا (تنظیم‌شده در پنل):</strong> <bdi dir="ltr">{formatSheba(activeTherapist.profile?.iban)}</bdi></div>
+         <div><strong>وضعیت تکمیل پروفایل:</strong> {activeTherapist.profile?.completed_at?date(activeTherapist.profile.completed_at):'ناقص'}</div>
+         <div className="sm:col-span-2"><strong>خدمات:</strong> {Array.isArray(activeTherapist.profile?.services)&&activeTherapist.profile.services.length?activeTherapist.profile.services.join('، '):'—'}</div>
+         <div className="sm:col-span-2"><strong>نشانی:</strong> {activeTherapist.profile?.address||'—'}</div>
+       </div>
+       {activeTherapist.contract&&<div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+         <div className="sm:col-span-2 font-bold text-sm text-[var(--pnh-text)]">اطلاعات قرارداد ({activeTherapist.contract.is_approved?'تأیید شده':'در انتظار تأیید'})</div>
+         <div><strong>نام پدر:</strong> {activeTherapist.contract.father_name||'—'}</div>
+         <div><strong>کد ملی:</strong> <bdi dir="ltr">{activeTherapist.contract.national_id||'—'}</bdi></div>
+         <div><strong>شماره عضویت نظام:</strong> <bdi dir="ltr">{activeTherapist.contract.medical_id||'—'}</bdi></div>
+         <div><strong>شماره پروانه:</strong> <bdi dir="ltr">{activeTherapist.contract.license_id||'—'}</bdi></div>
+         <div><strong>موبایل قرارداد:</strong> <bdi dir="ltr">{activeTherapist.contract.phone||'—'}</bdi></div>
+         <div><strong>شبا قرارداد:</strong> <bdi dir="ltr">{formatSheba(activeTherapist.contract.sheba)}</bdi></div>
+         <div className="sm:col-span-2"><strong>نشانی قانونی قرارداد:</strong> {activeTherapist.contract.address||'—'}</div>
+       </div>}
+       <div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] space-y-2 text-xs">
+         <div className="font-bold text-sm text-[var(--pnh-text)]">تعرفه‌ها و نوبت‌ها</div>
+         <div><strong>آمار نوبت‌ها:</strong> {num(activeTherapist.visits?.booked)} رزرو قطعی · {num(activeTherapist.visits?.open)} باز آینده · {num(activeTherapist.visits?.total)} کل</div>
+         {Array.isArray(activeTherapist.rates)&&activeTherapist.rates.length>0?<ul className="list-disc pr-5 space-y-1">{activeTherapist.rates.map((rt:{kind:string;duration_minutes:number;fee_toman:number},idx:number)=><li key={idx}>{nameOf(rt.kind)} · {num(rt.duration_minutes)} دقیقه · {num(rt.fee_toman)} تومان</li>)}</ul>:<p className="text-[var(--pnh-text-muted)] m-0">تعرفه‌ای ثبت نشده است.</p>}
+       </div>
+       {Array.isArray(activeTherapist.offices)&&activeTherapist.offices.length>0&&<div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] space-y-1.5 text-xs">
+         <div className="font-bold text-sm text-[var(--pnh-text)]">مطب‌ها</div>
+         <ul className="list-disc pr-5 space-y-1">{activeTherapist.offices.map((o:{id:string;name:string;city?:string;province?:string;country?:string;address?:string})=><li key={o.id}><strong>{o.name}</strong> — {[o.city,o.province,o.country,o.address].filter(Boolean).join('، ')}</li>)}</ul>
+       </div>}
+       <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--pnh-divider)]">
+         {activeTherapist.contract?.id&&<Button type="button" variant="secondary" onClick={()=>{const cid=activeTherapist.contract.id;const fname=activeTherapist.full_name;setActiveTherapist(null);void openContract({id:cid,title:fname,state:activeTherapist.contract.is_approved?'approved':'pending'})}}>مشاهده سند حقوقی / PDF قرارداد</Button>}
+         <Button type="button" variant="ghost" onClick={()=>setActiveTherapist(null)}>بستن</Button>
+       </div>
+     </>}
+   </div>}
+ </Modal>
+ <Modal
    open={Boolean(activeContract)}
    onClose={()=>{if(!busy){setActiveContract(null);setContractError('')}}}
    title={`پرونده حقوقی قرارداد · ${activeContract?.full_name??''}`}
@@ -436,10 +509,13 @@ export function Operations({client}:{client:SupabaseClient}){
            <img src={activeContract.signature_data} alt="تصویر امضای قرارداد" className="w-full max-h-80 object-contain rounded-xl bg-white"/>
          </figure>
        )}
-       <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--pnh-divider)]">
-         {activeContract.has_pdf&&activeContract.pdf_data&&<Button type="button" variant="secondary" onClick={()=>downloadDataUrl(activeContract.pdf_data,`Panah-Contract-${activeContract.national_id||activeContract.id}.pdf`)}>دانلود PDF بایگانی‌شده</Button>}
-         <Button type="button" variant="primary" onClick={()=>printLegalContract(activeContract)}>چاپ / ذخیره PDF رسمی کامل (A4)</Button>
-         <Button type="button" variant="ghost" onClick={()=>setActiveContract(null)}>بستن</Button>
+       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--pnh-divider)]">
+         {!(activeContract.has_pdf&&activeContract.pdf_data)&&<span className="text-xs text-[var(--pnh-text-muted)]">نسخه PDF خودکار برای این قرارداد بایگانی نشده است؛ از دکمه چاپ / ذخیره PDF رسمی استفاده کنید.</span>}
+         <div className="flex flex-wrap items-center justify-end gap-2 ms-auto">
+           {activeContract.has_pdf&&activeContract.pdf_data&&<Button type="button" variant="secondary" onClick={()=>downloadDataUrl(activeContract.pdf_data,`Panah-Contract-${activeContract.national_id||activeContract.id}.pdf`)}>دانلود PDF بایگانی‌شده</Button>}
+           <Button type="button" variant="primary" onClick={()=>printLegalContract(activeContract)}>چاپ / ذخیره PDF رسمی کامل (A4)</Button>
+           <Button type="button" variant="ghost" onClick={()=>setActiveContract(null)}>بستن</Button>
+         </div>
        </div>
      </>}
    </div>}
@@ -502,6 +578,7 @@ function Review({r,run,busy}:{r:Candidate,run:(op:string,note:string,fields:stri
  const [call,showCall]=useState(false)
  const active=['invited','correction'].includes(r.phase)
  const inviteExpired=r.phase==='invited'&&!isSigned&&!!r.deadline&&Date.parse(r.deadline)<=Date.now()
+ const correctionExpired=r.phase==='correction'&&!isSigned&&!!r.deadline&&Date.parse(r.deadline)<=Date.now()
  const [copied,mark]=useState(false)
  const mail=candidateEmail(r)
  const latest=mail?r.trail.find(t=>t.status&&t.dest?.toLowerCase().trim()===mail):undefined
@@ -530,7 +607,7 @@ function Review({r,run,busy}:{r:Candidate,run:(op:string,note:string,fields:stri
  }}>باز کردن واتساپ با متن آماده</button><small>پیش از زدن ارسال در واتساپ، شماره را تأیید کنید. وضعیت عضویت و تحویل از طریق این دکمه قابل تشخیص نیست.</small></>}<p>لینک را فقط برای خود متقاضی از طریق پیامک یا واتساپ بفرستید. پس از اصلاح، نشانی جدید را با متقاضی بررسی کنید.</p>
  <input aria-label="لینک اصلاح" className="block w-full" dir="ltr" readOnly value={fixUrl} onFocus={e=>e.target.select()}/>
  <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(fixUrl);mark(true)}catch{alert('لینک را از کادر بالا کپی کنید.')}}}>{copied?'کپی شد':'کپی لینک اصلاح'}</button></div>}
-  {active&&!isSigned&&r.deadline&&<p className={inviteExpired?'font-bold text-[var(--pnh-error)]':''}>{inviteExpired?`مهلت لینک در ${faTime(r.deadline)} به پایان رسیده است — از «ارسال مجدد دعوت‌نامه» لینک جدید صادر کنید.`:`اعتبار لینک تا ${faTime(r.deadline)}`}</p>}
+  {active&&!isSigned&&r.deadline&&<p className={inviteExpired||correctionExpired?'font-bold text-[var(--pnh-error)]':''}>{inviteExpired?`مهلت لینک در ${faTime(r.deadline)} به پایان رسیده است — از «ارسال مجدد دعوت‌نامه» لینک جدید صادر کنید.`:correctionExpired?`مهلت لینک اصلاح در ${faTime(r.deadline)} به پایان رسیده است — از «ثبت مشکل» لینک اصلاح جدید صادر کنید.`:`اعتبار لینک تا ${faTime(r.deadline)}`}</p>}
  <div className="flex flex-wrap gap-2 my-3">{actions.map(k=><button type="button" style={k==='offline'||k==='correction'||op===k?{background:'#20301e',color:'#fff'}:{}} className={op===k?'bg-teal-800 text-white rounded-xl px-3 py-2':secondary} key={k} disabled={busy} onClick={()=>{choose(invalid);set(op===k?'':k)}}>{k==='correction'?'ثبت مشکل':k==='invite'&&revised?'تأیید و ارسال مجدد دعوت‌نامه':k==='offline'&&fixUrl?'صدور مجدد لینک اصلاح':reviewLabels[k]}</button>)}</div>
  {op&&<form key={op} className="space-y-3 rounded-xl border p-4" onSubmit={e=>{
  e.preventDefault()
@@ -607,16 +684,31 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
  async function run(r:Candidate,operation:string,note:string,selected:string[],recipient:string){
  if(busy)return
  lock(true)
+ const errMessages:Record<string,string>={
+   duplicate:'این ایمیل قبلاً استفاده شده است.',
+   same:'آدرس تغییری نکرده است.',
+   blocked:'ارسال به این نشانی مسدود است.',
+   email:'نشانی ایمیل معتبر نیست.',
+   stale:'پرونده تغییر کرده است. دوباره بررسی کنید.',
+   closed:'این پرونده بسته شده است.',
+   invalid:'این عملیات در وضعیت فعلی پرونده مجاز نیست.',
+   signed:'قرارداد این متقاضی قبلاً ثبت شده است.',
+   busy:'در حال ارسال ایمیل قبلی؛ لطفاً چند لحظه صبر کنید.',
+   empty:'متن پیام را وارد کنید.',
+   fields:'موارد انتخاب‌شده برای اصلاح معتبر نیستند.',
+   mail_not_configured:'کلید سرویس ایمیل (Resend) روی سرور تنظیم نشده است.',
+   mail_failed:'ارسال ایمیل توسط سرویس Resend ناموفق بود. تاریخچه را بررسی کنید.',
+ }
  try{
  if(operation==='offline'){
  const {error}=await client.rpc('partner_action_v2',{candidate_id:r.id,expected_rev:r.rev,operation,note,selected,recipient:''})
- message(error?'ساخت لینک انجام نشد. وضعیت پرونده را بررسی کنید.':'لینک اصلاح آماده است. واتساپ را باز کنید یا لینک را کپی کنید.')
+ message(error?(errMessages[error.message]||'ساخت لینک انجام نشد. وضعیت پرونده را بررسی کنید.'):'لینک اصلاح آماده است. واتساپ را باز کنید یا لینک را کپی کنید.')
  return
  }
  const {error}=await client.functions.invoke('owner-invite',{body:{candidate:r.id,revision:r.rev,operation,note,selected,recipient}})
  if(error){
  const why=await error.context?.json?.().catch(()=>null)
- message(({duplicate:'این ایمیل قبلاً استفاده شده است.',same:'آدرس تغییری نکرده است.',blocked:'ارسال به این نشانی مسدود است.',email:'نشانی ایمیل معتبر نیست.',stale:'پرونده تغییر کرده است. دوباره بررسی کنید.'} as Record<string,string>)[why?.reason]||'عملیات کامل نشد. پیش از تلاش دوباره تاریخچه را بررسی کنید.')
+ message(errMessages[why?.reason]||'عملیات کامل نشد. پیش از تلاش دوباره تاریخچه را بررسی کنید.')
  }else message('عملیات ثبت شد. وضعیت تحویل ایمیل را با تازه‌سازی تاریخچه بررسی کنید.')
  }catch{message('ارتباط قطع شد. وضعیت را از تاریخچه بررسی کنید.')}
  finally{lock(false);reload(v=>v+1)}

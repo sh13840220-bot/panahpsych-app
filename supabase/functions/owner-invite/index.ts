@@ -113,7 +113,12 @@ Deno.serve(async (req) => {
       content: link ? mail.text.replace(link, '[پیوند اختصاصی]') : mail.text,
       delivery,
     });
-    return reply(result.error ? 500 : pid ? 200 : 502);
+    if (result.error) return new Response(JSON.stringify({ ok: false, reason: 'mail_log_failed' }), { status: 500, headers });
+    if (!pid) {
+      const reason = !key?.startsWith('re_') ? 'mail_not_configured' : 'mail_failed';
+      return new Response(JSON.stringify({ ok: false, reason }), { status: 502, headers });
+    }
+    return reply(200);
   } catch {
     return reply(500);
   }
