@@ -4,6 +4,7 @@ import { LogOut, Moon, Sun } from 'lucide-react';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './connection';
 import './components/portal.css';
 import { Operations } from './components/Operations';
+import { SupportTicketWidget } from './components/SupportTicketWidget';
 import { Alert, Button, Card, Field, Input } from './ui';
 
 const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -127,6 +128,7 @@ export default function Owner() {
           )}
         </main>
       </div>
+      <SupportTicketWidget client={client} source="admin" isAuthenticated={granted} />
     </div>
   );
 }

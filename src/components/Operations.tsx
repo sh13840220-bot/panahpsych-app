@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft,Bug,MessagesSquare,Send,Bell,FileText } from 'lucide-react';
+import { LayoutDashboard,Users,UserRoundCheck,CalendarDays,Wallet,Landmark,ChartColumn,Settings2,ClipboardList,FileSignature,RefreshCw,BookOpen,MapPin,Receipt,ArrowLeft,Bug,MessagesSquare,Send,Bell,FileText,Download,ExternalLink,Image as ImageIcon } from 'lucide-react';
 import { Admin } from './Account';
 import { ArticlesModeration } from './ArticlesModeration';
 import { Alert, Button, Field, Modal, Textarea } from '../ui';
+import { SUPPORT_SECTION_LABELS, SUPPORT_SOURCE_LABELS, formatPersianBytes, safeContactHref, safeExternalUrl } from '../lib/supportTicket';
 import './operations.css';
 import '../operations/owner.css';
 import { OwnerNotifications } from '../operations/OwnerNotifications';
@@ -70,6 +71,8 @@ const labels:Record<string,string>={
  landing:'سایت اصلی',app:'پنل درمانگران',contract:'پورتال قرارداد',
  'bugs/in_progress':'شروع بررسی باگ','bugs/resolved':'رفع باگ','bugs/dismissed':'رد گزارش باگ','bugs/open':'بازگشایی گزارش باگ',
  answered:'پاسخ داده شده',general:'پشتیبانی عمومی',technical:'مشکل فنی',
+ articles:'مقالات و نویسندگی',workshops:'کارگاه‌های آموزشی',surveys:'پرسشنامه‌های دانشجویی',
+ therapist_panel:'پنل درمانگران',admin_panel:'پنل مدیریت',admin:'پنل مدیریت',
  'tickets/reply':'پاسخ به تیکت','tickets/closed':'بستن تیکت','tickets/open':'بازگشایی تیکت',
  'articles/publish':'انتشار مقاله','articles/changes':'درخواست اصلاح مقاله','articles/reject':'رد مقاله',
  'articles/unpublish':'لغو انتشار مقاله','articles/rereview':'بررسی مجدد هوشمند مقاله','articles/author':'تغییر وضعیت نویسنده',
@@ -93,6 +96,49 @@ const cards=[
  ['tests','آزمون تکمیل‌شده','tests'],['contracts','قرارداد ثبت‌شده','contracts'],['articles_live','مقاله منتشرشده','articles','live']
 ];
 const texts=['title','intro','banner','articleTitle','articleBody'];
+type TicketAttachmentMeta={id:string;file_name?:string|null;mime_type:string;byte_size:number};
+type TicketMsg={id:string;sender_role:string;body:string;created_at:string;attachments?:TicketAttachmentMeta[]};
+type TicketDetails={id:string;ticket_code?:string;subject:string;category:string;status:string;source?:string;contact?:string|null;page_url?:string|null;is_guest?:boolean;user_name?:string|null;user_email?:string|null;created_at?:string;updated_at?:string;messages:TicketMsg[]};
+const SAFE_DATA_IMAGE_RE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+function TicketAttachmentViewer({client,meta}:{client:SupabaseClient;meta:TicketAttachmentMeta}){
+ const [dataUrl,setDataUrl]=useState('');
+ const [loading,setLoading]=useState(true);
+ const [failed,setFailed]=useState(false);
+ const [expanded,setExpanded]=useState(false);
+ useEffect(()=>{
+  let active=true;
+  async function load(){
+   setLoading(true);setFailed(false);
+   try{
+    const {data,error}=await client.rpc('panah_ticket_attachment',{p_attachment_id:meta.id});
+    if(!active)return;
+    const raw=data&&typeof data==='object'&&'data_url' in data?String((data as {data_url:unknown}).data_url||''):'';
+    if(error||!SAFE_DATA_IMAGE_RE.test(raw)){setFailed(true);return}
+    setDataUrl(raw);
+   }catch{if(active)setFailed(true)}
+   finally{if(active)setLoading(false)}
+  }
+  void load();
+  return ()=>{active=false};
+ },[client,meta.id]);
+ const ext=meta.mime_type==='image/png'?'png':meta.mime_type==='image/webp'?'webp':'jpg';
+ const downloadName=meta.file_name||`ticket-attachment.${ext}`;
+ if(loading)return <div className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[var(--pnh-border)] bg-[var(--pnh-surface-elevated)] px-3 py-2 text-xs text-[var(--pnh-text-muted)]"><ImageIcon size={14}/><span>در حال بارگذاری تصویر پیوست…</span></div>;
+ if(failed||!dataUrl)return <div className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[var(--pnh-error-border)] bg-[var(--pnh-error-bg)] px-3 py-2 text-xs text-[var(--pnh-error)]"><ImageIcon size={14}/><span>دریافت تصویر پیوست ممکن نشد.</span></div>;
+ return <div className="mt-2.5 space-y-1.5">
+  <div className="flex flex-wrap items-center gap-2">
+   <button type="button" onClick={()=>setExpanded(x=>!x)} className="!p-0 !border-0 !bg-transparent !min-h-0 !rounded-lg cursor-zoom-in" aria-label={expanded?'کوچک‌نمایی تصویر پیوست':'بزرگ‌نمایی تصویر پیوست'}>
+    <img src={dataUrl} alt={downloadName} className={`rounded-lg border border-[var(--pnh-border)] bg-white object-contain transition-all ${expanded?'max-h-[60vh] max-w-full':'max-h-40 max-w-xs'}`}/>
+   </button>
+  </div>
+  <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--pnh-text-muted)]">
+   <span className="break-all">{downloadName} · {formatPersianBytes(meta.byte_size)}</span>
+   <button type="button" onClick={()=>downloadDataUrl(dataUrl,downloadName)} className="inline-flex items-center gap-1 text-[var(--pnh-primary-text)] underline !p-0 !border-0 !bg-transparent !min-h-0 cursor-pointer"><Download size={12}/><span>دانلود تصویر</span></button>
+  </div>
+ </div>;
+}
+
 export function Operations({client}:{client:SupabaseClient}){
  const [area,setArea]=useState(initialArea),[term,setTerm]=useState(''),[state,setState]=useState('');
  const [page,setPage]=useState(0),[from,setFrom]=useState(''),[to,setTo]=useState('');
@@ -102,7 +148,8 @@ export function Operations({client}:{client:SupabaseClient}){
  const [actReason,setActReason]=useState('');
  const [actError,setActError]=useState('');
  const [activeTicket,setActiveTicket]=useState<Row|null>(null);
- const [ticketMsgs,setTicketMsgs]=useState<{id:string;sender_role:string;body:string;created_at:string}[]>([]);
+ const [ticketDetails,setTicketDetails]=useState<TicketDetails|null>(null);
+ const [ticketMsgs,setTicketMsgs]=useState<TicketMsg[]>([]);
  const [ticketLoading,setTicketLoading]=useState(false);
  const [ticketReply,setTicketReply]=useState('');
  const [ticketError,setTicketError]=useState('');
@@ -173,11 +220,18 @@ export function Operations({client}:{client:SupabaseClient}){
    finally{setBusy(false)}
  }
  async function openTicket(r:Row){
-   setActiveTicket(r);setTicketMsgs([]);setTicketReply('');setTicketError('');setTicketLoading(true);
+   setActiveTicket(r);setTicketDetails(null);setTicketMsgs([]);setTicketReply('');setTicketError('');setTicketLoading(true);
    try{
+     const det=await client.rpc('panah_ticket_details',{p_ticket_id:r.id});
+     if(!det.error&&det.data&&typeof det.data==='object'){
+       const info=det.data as TicketDetails;
+       setTicketDetails(info);
+       setTicketMsgs(Array.isArray(info.messages)?info.messages:[]);
+       return;
+     }
      const res=await client.rpc('panah_ticket_messages',{p_ticket_id:r.id});
      if(res.error)throw Error();
-     setTicketMsgs(Array.isArray(res.data)?res.data:[]);
+     setTicketMsgs(Array.isArray(res.data)?(res.data as TicketMsg[]):[]);
    }catch{setTicketError('دریافت پیام‌های تیکت ممکن نشد.')}
    finally{setTicketLoading(false)}
  }
@@ -189,8 +243,15 @@ export function Operations({client}:{client:SupabaseClient}){
      const res=await client.rpc('panah_ticket_reply',{p_ticket_id:activeTicket.id,p_body:ticketReply.trim()});
      if(res.error)throw Error();
      setTicketReply('');
-     const msgs=await client.rpc('panah_ticket_messages',{p_ticket_id:activeTicket.id});
-     if(!msgs.error&&Array.isArray(msgs.data))setTicketMsgs(msgs.data);
+     const det=await client.rpc('panah_ticket_details',{p_ticket_id:activeTicket.id});
+     if(!det.error&&det.data&&typeof det.data==='object'){
+       const info=det.data as TicketDetails;
+       setTicketDetails(info);
+       setTicketMsgs(Array.isArray(info.messages)?info.messages:[]);
+     }else{
+       const msgs=await client.rpc('panah_ticket_messages',{p_ticket_id:activeTicket.id});
+       if(!msgs.error&&Array.isArray(msgs.data))setTicketMsgs(msgs.data as TicketMsg[]);
+     }
      setNotice('پاسخ تیکت ارسال شد.');refresh(x=>x+1);
    }catch{setTicketError('ارسال پاسخ انجام نشد. دوباره تلاش کنید.')}
    finally{setBusy(false)}
@@ -352,7 +413,7 @@ export function Operations({client}:{client:SupabaseClient}){
  {area==='rates'&&<p>تعرفه را خود درمانگر تعیین می‌کند.</p>}
  <p>{num(data.count??data.rows?.length)} مورد</p>
  {data.rows?.map(r=><article key={r.id}>
- <div><strong>{['log','bugs'].includes(area)?nameOf(r.title):r.title}</strong>{r.detail&&<p dir="auto">{r.detail.replace(/^(online|in_person|phone)\b/,nameOf)}</p>}
+ <div><strong>{['log','bugs'].includes(area)?nameOf(r.title):r.title}</strong>{r.detail&&<p dir="auto">{area==='tickets'?r.detail.split(' · ').map(part=>SUPPORT_SECTION_LABELS[part]||SUPPORT_SOURCE_LABELS[part]||part).join(' · '):r.detail.replace(/^(online|in_person|phone)\b/,nameOf)}</p>}
  {r.stamp&&<small>{date(r.stamp)}</small>}{r.visit&&<p>جلسه · {date(r.visit)}</p>}</div>
  <div>{r.state&&<span className="ops-tag">{nameOf(r.state)}</span>}
  {r.amount!=null&&<p>{num(r.amount)} {area==='tests'?'تکمیل':'تومان'}</p>}
@@ -392,30 +453,44 @@ export function Operations({client}:{client:SupabaseClient}){
  </Modal>
  <Modal
    open={Boolean(activeTicket)}
-   onClose={()=>{if(!busy){setActiveTicket(null);setTicketError('')}}}
-   title={activeTicket?.title??''}
-   description={activeTicket?.detail}
+   onClose={()=>{if(!busy){setActiveTicket(null);setTicketDetails(null);setTicketError('')}}}
+   title={ticketDetails?.ticket_code?`${activeTicket?.title??''} · ${ticketDetails.ticket_code}`:(activeTicket?.title??'')}
+   description={ticketDetails?`${SUPPORT_SOURCE_LABELS[ticketDetails.source||'']||ticketDetails.source||''} · ${SUPPORT_SECTION_LABELS[ticketDetails.category]||nameOf(ticketDetails.category)}`:activeTicket?.detail}
    closeLabel="بستن"
    size="md"
  >
    {activeTicket&&<div className="space-y-4">
+     {ticketDetails&&(()=>{
+       const safeUrl=safeExternalUrl(ticketDetails.page_url);
+       const rawContact=ticketDetails.contact||ticketDetails.user_email||'';
+       const contactLink=safeContactHref(rawContact);
+       return <div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+         <div className="min-w-0"><strong>فرستنده:</strong> {ticketDetails.is_guest?'کاربر مهمان':(ticketDetails.user_name||ticketDetails.user_email||'کاربر عضو')}</div>
+         <div className="min-w-0"><strong>منبع:</strong> {SUPPORT_SOURCE_LABELS[ticketDetails.source||'']||ticketDetails.source||'—'}</div>
+         <div className="min-w-0"><strong>بخش:</strong> {SUPPORT_SECTION_LABELS[ticketDetails.category]||nameOf(ticketDetails.category)}</div>
+         <div className="min-w-0 break-all"><strong>راه ارتباطی:</strong>{' '}{contactLink?<a href={contactLink.href} dir="ltr" className="underline text-[var(--pnh-primary-text)] break-all">{contactLink.label}</a>:<bdi dir="ltr">{rawContact||'—'}</bdi>}</div>
+         {safeUrl&&<div className="sm:col-span-2 min-w-0 break-all"><strong>صفحه ارسال:</strong>{' '}<a href={safeUrl} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center gap-1 underline text-[var(--pnh-primary-text)] break-all">{safeUrl}<ExternalLink size={11} className="shrink-0"/></a></div>}
+       </div>;
+     })()}
+     {ticketDetails?.is_guest&&<Alert tone="info">این تیکت توسط کاربر مهمان ثبت شده است. پاسخ شما در تاریخچه ثبت می‌شود؛ برای اطلاع‌رسانی از راه ارتباطی درج‌شده استفاده کنید.</Alert>}
      {ticketLoading?<p className="text-sm text-[var(--pnh-text-muted)]">در حال دریافت پیام‌ها…</p>:<div className="space-y-3 max-h-[45vh] overflow-y-auto pe-1">
        {ticketMsgs.map(m=><div key={m.id} className={`p-3 rounded-[var(--pnh-radius-md)] border ${m.sender_role==='admin'?'bg-[var(--pnh-surface-elevated)] border-[var(--pnh-primary)]/40':'bg-[var(--pnh-surface)] border-[var(--pnh-border)]'}`}>
          <div className="flex items-center justify-between gap-2 mb-1 text-xs">
-           <span className="font-bold text-[var(--pnh-text)]">{m.sender_role==='admin'?'پشتیبانی (شما)':'کاربر'}</span>
+           <span className="font-bold text-[var(--pnh-text)]">{m.sender_role==='admin'?'پشتیبانی (شما)':(ticketDetails?.is_guest?'کاربر مهمان':'کاربر')}</span>
            <span className="text-[var(--pnh-text-muted)]">{date(m.created_at)}</span>
          </div>
          <p className="text-sm text-[var(--pnh-text)] whitespace-pre-wrap">{m.body}</p>
+         {Array.isArray(m.attachments)&&m.attachments.map(att=><div key={att.id}><TicketAttachmentViewer client={client} meta={att}/></div>)}
        </div>)}
        {!ticketMsgs.length&&<p className="text-sm text-[var(--pnh-text-muted)]">پیامی یافت نشد.</p>}
      </div>}
      <form onSubmit={sendTicketReply} className="space-y-3 pt-2 border-t border-[var(--pnh-divider)]">
-       <Field label="پاسخ به کاربر" htmlFor="ops-ticket-reply">
+       <Field label={ticketDetails?.is_guest?'ثبت یادداشت / پاسخ در تاریخچه':'پاسخ به کاربر'} htmlFor="ops-ticket-reply">
          <Textarea id="ops-ticket-reply" rows={3} maxLength={2000} required placeholder="پاسخ خود را بنویسید..." value={ticketReply} onChange={e=>setTicketReply(e.target.value)} disabled={busy}/>
        </Field>
        {ticketError&&<Alert tone="error">{ticketError}</Alert>}
        <div className="flex justify-end gap-2">
-         <Button type="button" variant="ghost" onClick={()=>setActiveTicket(null)} disabled={busy}>بستن</Button>
+         <Button type="button" variant="ghost" onClick={()=>{setActiveTicket(null);setTicketDetails(null)}} disabled={busy}>بستن</Button>
          <Button type="submit" variant="primary" loading={busy}><Send size={15}/> ارسال پاسخ</Button>
        </div>
      </form>

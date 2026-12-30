@@ -6,6 +6,7 @@ import '../index.css';
 import fixtures from './fixtures.json';
 import { Portal } from '../components/Portal';
 import { Operations } from '../components/Operations';
+import { SupportTicketWidget } from '../components/SupportTicketWidget';
 import { createPreviewSupabaseClient, previewAppointments } from './stubClient';
 import {
   Alert,
@@ -124,6 +125,14 @@ function AppPreview() {
           <Operations client={stubClient} />
         )}
       </Container>
+      {tab !== 'kit' && (
+        <SupportTicketWidget
+          client={stubClient}
+          source={tab === 'owner' ? 'admin' : 'app'}
+          defaultContact="preview@panahpsych.ir"
+          isAuthenticated={true}
+        />
+      )}
     </div>
   );
 }

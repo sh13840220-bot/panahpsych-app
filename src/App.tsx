@@ -10,6 +10,7 @@ import type { Appointment, AppointmentStatus } from './types';
 import { Portal } from './components/Portal';
 import { OnlineSessionModal } from './components/OnlineSessionModal';
 import { AppointmentNotesModal } from './components/AppointmentNotesModal';
+import { SupportTicketWidget } from './components/SupportTicketWidget';
 import { Alert, Button, Card, Container, Field, Input } from './ui';
 export default function App() {
   const [pendingUser, setPendingUser] = useState<string | null>(null);
@@ -254,6 +255,7 @@ export default function App() {
             </form>
           </Card>
         </Container>
+        <SupportTicketWidget client={supabase} source="app" defaultContact={email} isAuthenticated />
       </main>
     );
   }
@@ -317,7 +319,7 @@ export default function App() {
         />
       )}
 
-
+      <SupportTicketWidget client={supabase} source="app" defaultContact={email} isAuthenticated />
     </div>
   );
 }

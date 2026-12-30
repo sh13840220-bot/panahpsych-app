@@ -227,10 +227,70 @@ export function createPreviewSupabaseClient(): SupabaseClient {
     },
   ];
 
+  const previewPng =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAGUlEQVR42mP8z8BQz0AEYBxVSF+FNAUAAA7HAQEJ8x0WAAAAAElFTkSuQmCC';
+
+  const mockTicketDetails = {
+    id: 'ticket-preview-1',
+    ticket_code: 'PN-4F8A21C9',
+    subject: 'پشتیبانی · قرارداد همکاری',
+    category: 'contract',
+    status: 'open',
+    source: 'contract',
+    contact: 'synthetic-guest@example.invalid',
+    page_url: 'https://contract.panahpsych.ir/?invite=demo',
+    is_guest: true,
+    user_name: null,
+    user_email: null,
+    created_at: new Date(Date.now() - 1800000).toISOString(),
+    updated_at: new Date(Date.now() - 1800000).toISOString(),
+    messages: [
+      {
+        id: 'tmsg-preview-1',
+        sender_role: 'user',
+        body: 'سلام، هنگام بارگذاری تصویر امضا پیام خطای شبکه نمایش داده شد. تصویر خطا را پیوست کردم.',
+        created_at: new Date(Date.now() - 1800000).toISOString(),
+        attachments: [
+          {
+            id: 'tatt-preview-1',
+            file_name: 'error-preview.png',
+            mime_type: 'image/png',
+            byte_size: 2048,
+          },
+        ],
+      },
+    ],
+  };
+
   const stub = {
     rpc: async (fn: string, params?: Record<string, unknown>) => {
       if (fn === 'therapist_home') return { data: mockAccount, error: null };
       if (fn === 'my_visit_rates') return { data: { online_45: '1200000', in_person_60: '1500000' }, error: null };
+      if (fn === 'submit_support_ticket') {
+        return {
+          data: {
+            id: 'ticket-preview-new',
+            ticket_code: 'PN-TEST1234',
+            is_authenticated: true,
+          },
+          error: null,
+        };
+      }
+      if (fn === 'panah_ticket_details') return { data: mockTicketDetails, error: null };
+      if (fn === 'panah_ticket_messages') return { data: mockTicketDetails.messages, error: null };
+      if (fn === 'panah_ticket_attachment') {
+        return {
+          data: {
+            id: 'tatt-preview-1',
+            file_name: 'error-preview.png',
+            mime_type: 'image/png',
+            byte_size: 2048,
+            data_url: previewPng,
+          },
+          error: null,
+        };
+      }
+      if (fn === 'panah_ticket_reply') return { data: 'tmsg-preview-reply', error: null };
       if (fn === 'therapist_client_assessments') {
         const clientId = typeof params?.p_client_id === 'string' ? params.p_client_id : null;
         const rows = clientId
@@ -240,6 +300,24 @@ export function createPreviewSupabaseClient(): SupabaseClient {
       }
       if (fn === 'panah_ops') {
         if (params?.area === 'summary') return { data: mockOpsSummary, error: null };
+        if (params?.area === 'tickets') {
+          return {
+            data: {
+              rows: [
+                {
+                  id: 'ticket-preview-1',
+                  title: 'پشتیبانی · قرارداد همکاری',
+                  detail: 'کاربر مهمان · contract · contract · دارای تصویر پیوست',
+                  ref: 'PN-4F8A21C9 · synthetic-guest@example.invalid',
+                  stamp: new Date(Date.now() - 1800000).toISOString(),
+                  state: 'open',
+                },
+              ],
+              count: 1,
+            },
+            error: null,
+          };
+        }
         if (params?.area === 'contracts') {
           return {
             data: {
