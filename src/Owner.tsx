@@ -1,11 +1,16 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { Suspense, lazy, useEffect, useState, type FormEvent } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { LogOut, Moon, Sun } from 'lucide-react';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './connection';
 import './components/portal.css';
-import { Operations } from './components/Operations';
-import { SupportTicketWidget } from './components/SupportTicketWidget';
 import { Alert, Button, Card, Field, Input } from './ui';
+
+const Operations = lazy(() =>
+  import('./components/Operations').then((m) => ({ default: m.Operations })),
+);
+const SupportTicketWidget = lazy(() =>
+  import('./components/SupportTicketWidget').then((m) => ({ default: m.SupportTicketWidget })),
+);
 
 const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { storage: window.sessionStorage, storageKey: 'panah-owner', detectSessionInUrl: false },
@@ -94,7 +99,15 @@ export default function Owner() {
         </header>
         <main className="mt-8">
           {granted ? (
-            <Operations client={client} />
+            <Suspense
+              fallback={
+                <div className="py-16 text-center text-sm text-[var(--pnh-text-muted)]">
+                  در حال بارگذاری پنل مدیریت…
+                </div>
+              }
+            >
+              <Operations client={client} />
+            </Suspense>
           ) : (
             <Card variant="glass" padding="lg" className="max-w-md mx-auto mt-[8vh]">
               <form onSubmit={login} className="space-y-5">
@@ -128,7 +141,9 @@ export default function Owner() {
           )}
         </main>
       </div>
-      <SupportTicketWidget client={client} source="admin" isAuthenticated={granted} />
+      <Suspense fallback={null}>
+        <SupportTicketWidget client={client} source="admin" isAuthenticated={granted} />
+      </Suspense>
     </div>
   );
 }

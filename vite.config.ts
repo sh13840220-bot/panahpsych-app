@@ -12,6 +12,7 @@ export default defineConfig(() => {
       target: 'es2020',
       rollupOptions: {
         output: {
+          experimentalMinChunkSize: 4000,
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;
             if (id.includes('react-dom') || id.includes('/react/')) {
@@ -25,9 +26,6 @@ export default defineConfig(() => {
             }
             if (id.includes('/motion/') || id.includes('framer-motion')) {
               return 'motion-vendor';
-            }
-            if (id.includes('lucide-react')) {
-              return 'icons-vendor';
             }
             return undefined;
           },
