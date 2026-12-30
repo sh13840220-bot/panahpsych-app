@@ -242,7 +242,7 @@ export function Operations({client}:{client:SupabaseClient}){
    <div style="grid-column:1/-1"><strong>نشانی قانونی درمانگر:</strong> ${esc(doc.address||'—')}</div>
    </div></div>
    <h2>خلاصه تعهدات و مواد اصلی (۱ تا ۲۵)</h2>
-   <p>۱. موضوع: همکاری درمانگر جهت ارائه خدمات مشاوره و روان‌درمانی به مراجعین معرفی‌شده از سوی پناه؛ مسئولیت علمی و بالینی با درمانگر است. ۲. مدت: یک سال شمسی از تاریخ امضا تا پایان دوره یادشده. ۳. کمیسیون پناه: ۲۲٪ از مبلغ هر جلسه. ۴. تسویه: حداکثر ظرف ۳۰ روز تقویمی به شماره شبای اعلام‌شده. ۵. محرمانگی و عدم دور زدن پلتفرم: تا ۱۲ ماه پس از آخرین جلسه، درمانگر مجاز به پذیرش مراجع پناه خارج از پلتفرم نیست. ۶. کلیه ۲۵ ماده قرارداد نسخه ${esc(doc.signed_terms?.version||snap.version||'2.0')} و ۵ پیوست (از جمله آیین‌نامه انضباطی) مورد پذیرش الکترونیکی طرف دوم قرار گرفته است.</p>
+   <p>۱. موضوع: همکاری درمانگر جهت ارائه خدمات مشاوره و روان‌درمانی به مراجعین معرفی‌شده از سوی پناه؛ مسئولیت علمی و بالینی با درمانگر است. ۲. مدت: یک سال شمسی از تاریخ امضا تا پایان دوره یادشده. ۳. کمیسیون پناه: ۲۲٪ از مبلغ هر جلسه. ۴. تسویه: حداکثر ظرف ۳۰ روز کاری به شماره شبای اعلام‌شده. ۵. محرمانگی و عدم دور زدن پلتفرم: تا ۱۲ ماه پس از آخرین جلسه، درمانگر مجاز به پذیرش مراجع پناه خارج از پلتفرم نیست. ۶. کلیه ۲۵ ماده قرارداد نسخه ${esc(doc.signed_terms?.version||snap.version||'2.0')} و ۵ پیوست (از جمله آیین‌نامه انضباطی) مورد پذیرش الکترونیکی طرف دوم قرار گرفته است.</p>
    ${doc.signature_data?`<div class="box"><strong>تصویر پیوست امضا:</strong><br><img src="${esc(doc.signature_data)}" style="max-height:140px;margin-top:8px"/></div>`:''}
    </body></html>`;
    const blobUrl=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
@@ -436,10 +436,13 @@ export function Operations({client}:{client:SupabaseClient}){
            <img src={activeContract.signature_data} alt="تصویر امضای قرارداد" className="w-full max-h-80 object-contain rounded-xl bg-white"/>
          </figure>
        )}
-       <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--pnh-divider)]">
-         {activeContract.has_pdf&&activeContract.pdf_data&&<Button type="button" variant="secondary" onClick={()=>downloadDataUrl(activeContract.pdf_data,`Panah-Contract-${activeContract.national_id||activeContract.id}.pdf`)}>دانلود PDF بایگانی‌شده</Button>}
-         <Button type="button" variant="primary" onClick={()=>printLegalContract(activeContract)}>چاپ / ذخیره PDF رسمی کامل (A4)</Button>
-         <Button type="button" variant="ghost" onClick={()=>setActiveContract(null)}>بستن</Button>
+       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--pnh-divider)]">
+         {!(activeContract.has_pdf&&activeContract.pdf_data)&&<span className="text-xs text-[var(--pnh-text-muted)]">نسخه PDF خودکار برای این قرارداد بایگانی نشده است؛ از دکمه چاپ / ذخیره PDF رسمی استفاده کنید.</span>}
+         <div className="flex flex-wrap items-center justify-end gap-2 ms-auto">
+           {activeContract.has_pdf&&activeContract.pdf_data&&<Button type="button" variant="secondary" onClick={()=>downloadDataUrl(activeContract.pdf_data,`Panah-Contract-${activeContract.national_id||activeContract.id}.pdf`)}>دانلود PDF بایگانی‌شده</Button>}
+           <Button type="button" variant="primary" onClick={()=>printLegalContract(activeContract)}>چاپ / ذخیره PDF رسمی کامل (A4)</Button>
+           <Button type="button" variant="ghost" onClick={()=>setActiveContract(null)}>بستن</Button>
+         </div>
        </div>
      </>}
    </div>}
@@ -502,6 +505,7 @@ function Review({r,run,busy}:{r:Candidate,run:(op:string,note:string,fields:stri
  const [call,showCall]=useState(false)
  const active=['invited','correction'].includes(r.phase)
  const inviteExpired=r.phase==='invited'&&!isSigned&&!!r.deadline&&Date.parse(r.deadline)<=Date.now()
+ const correctionExpired=r.phase==='correction'&&!isSigned&&!!r.deadline&&Date.parse(r.deadline)<=Date.now()
  const [copied,mark]=useState(false)
  const mail=candidateEmail(r)
  const latest=mail?r.trail.find(t=>t.status&&t.dest?.toLowerCase().trim()===mail):undefined
@@ -530,7 +534,7 @@ function Review({r,run,busy}:{r:Candidate,run:(op:string,note:string,fields:stri
  }}>باز کردن واتساپ با متن آماده</button><small>پیش از زدن ارسال در واتساپ، شماره را تأیید کنید. وضعیت عضویت و تحویل از طریق این دکمه قابل تشخیص نیست.</small></>}<p>لینک را فقط برای خود متقاضی از طریق پیامک یا واتساپ بفرستید. پس از اصلاح، نشانی جدید را با متقاضی بررسی کنید.</p>
  <input aria-label="لینک اصلاح" className="block w-full" dir="ltr" readOnly value={fixUrl} onFocus={e=>e.target.select()}/>
  <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(fixUrl);mark(true)}catch{alert('لینک را از کادر بالا کپی کنید.')}}}>{copied?'کپی شد':'کپی لینک اصلاح'}</button></div>}
-  {active&&!isSigned&&r.deadline&&<p className={inviteExpired?'font-bold text-[var(--pnh-error)]':''}>{inviteExpired?`مهلت لینک در ${faTime(r.deadline)} به پایان رسیده است — از «ارسال مجدد دعوت‌نامه» لینک جدید صادر کنید.`:`اعتبار لینک تا ${faTime(r.deadline)}`}</p>}
+  {active&&!isSigned&&r.deadline&&<p className={inviteExpired||correctionExpired?'font-bold text-[var(--pnh-error)]':''}>{inviteExpired?`مهلت لینک در ${faTime(r.deadline)} به پایان رسیده است — از «ارسال مجدد دعوت‌نامه» لینک جدید صادر کنید.`:correctionExpired?`مهلت لینک اصلاح در ${faTime(r.deadline)} به پایان رسیده است — از «ثبت مشکل» لینک اصلاح جدید صادر کنید.`:`اعتبار لینک تا ${faTime(r.deadline)}`}</p>}
  <div className="flex flex-wrap gap-2 my-3">{actions.map(k=><button type="button" style={k==='offline'||k==='correction'||op===k?{background:'#20301e',color:'#fff'}:{}} className={op===k?'bg-teal-800 text-white rounded-xl px-3 py-2':secondary} key={k} disabled={busy} onClick={()=>{choose(invalid);set(op===k?'':k)}}>{k==='correction'?'ثبت مشکل':k==='invite'&&revised?'تأیید و ارسال مجدد دعوت‌نامه':k==='offline'&&fixUrl?'صدور مجدد لینک اصلاح':reviewLabels[k]}</button>)}</div>
  {op&&<form key={op} className="space-y-3 rounded-xl border p-4" onSubmit={e=>{
  e.preventDefault()
@@ -607,16 +611,31 @@ function Applications({client,rev,contracts}:{client:SupabaseClient,rev:number,c
  async function run(r:Candidate,operation:string,note:string,selected:string[],recipient:string){
  if(busy)return
  lock(true)
+ const errMessages:Record<string,string>={
+   duplicate:'این ایمیل قبلاً استفاده شده است.',
+   same:'آدرس تغییری نکرده است.',
+   blocked:'ارسال به این نشانی مسدود است.',
+   email:'نشانی ایمیل معتبر نیست.',
+   stale:'پرونده تغییر کرده است. دوباره بررسی کنید.',
+   closed:'این پرونده بسته شده است.',
+   invalid:'این عملیات در وضعیت فعلی پرونده مجاز نیست.',
+   signed:'قرارداد این متقاضی قبلاً ثبت شده است.',
+   busy:'در حال ارسال ایمیل قبلی؛ لطفاً چند لحظه صبر کنید.',
+   empty:'متن پیام را وارد کنید.',
+   fields:'موارد انتخاب‌شده برای اصلاح معتبر نیستند.',
+   mail_not_configured:'کلید سرویس ایمیل (Resend) روی سرور تنظیم نشده است.',
+   mail_failed:'ارسال ایمیل توسط سرویس Resend ناموفق بود. تاریخچه را بررسی کنید.',
+ }
  try{
  if(operation==='offline'){
  const {error}=await client.rpc('partner_action_v2',{candidate_id:r.id,expected_rev:r.rev,operation,note,selected,recipient:''})
- message(error?'ساخت لینک انجام نشد. وضعیت پرونده را بررسی کنید.':'لینک اصلاح آماده است. واتساپ را باز کنید یا لینک را کپی کنید.')
+ message(error?(errMessages[error.message]||'ساخت لینک انجام نشد. وضعیت پرونده را بررسی کنید.'):'لینک اصلاح آماده است. واتساپ را باز کنید یا لینک را کپی کنید.')
  return
  }
  const {error}=await client.functions.invoke('owner-invite',{body:{candidate:r.id,revision:r.rev,operation,note,selected,recipient}})
  if(error){
  const why=await error.context?.json?.().catch(()=>null)
- message(({duplicate:'این ایمیل قبلاً استفاده شده است.',same:'آدرس تغییری نکرده است.',blocked:'ارسال به این نشانی مسدود است.',email:'نشانی ایمیل معتبر نیست.',stale:'پرونده تغییر کرده است. دوباره بررسی کنید.'} as Record<string,string>)[why?.reason]||'عملیات کامل نشد. پیش از تلاش دوباره تاریخچه را بررسی کنید.')
+ message(errMessages[why?.reason]||'عملیات کامل نشد. پیش از تلاش دوباره تاریخچه را بررسی کنید.')
  }else message('عملیات ثبت شد. وضعیت تحویل ایمیل را با تازه‌سازی تاریخچه بررسی کنید.')
  }catch{message('ارتباط قطع شد. وضعیت را از تاریخچه بررسی کنید.')}
  finally{lock(false);reload(v=>v+1)}
