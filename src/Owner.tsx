@@ -79,7 +79,7 @@ export default function Owner() {
       <div className="portal">
         <header className="bar">
           <div className="brand flex items-center">
-            <img alt="پناه" src={'/assets/images/panah_logo_' + (light ? 'light' : 'dark') + '.webp'} />
+            <img alt="پناه" src={'/assets/images/panah_logo_' + (light ? 'light' : 'dark') + '.webp?v=2'} />
             <span>{granted ? 'مدیریت پناه' : 'پناه'}</span>
           </div>
           <button className="switch" aria-label="تغییر رنگ" onClick={() => setLight(!light)}>

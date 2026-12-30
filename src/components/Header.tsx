@@ -80,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex items-center gap-2.5 cursor-pointer group"
           >
             <img 
-              src={isLight ? "/assets/images/panah_logo_light.webp" : "/assets/images/panah_logo_dark.webp"} 
+              src={isLight ? "/assets/images/panah_logo_light.webp?v=2" : "/assets/images/panah_logo_dark.webp?v=2"} 
               alt="پناه" 
               className="h-12 w-auto object-contain transition-transform group-hover:scale-[1.03]" 
             />

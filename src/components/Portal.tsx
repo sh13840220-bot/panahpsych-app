@@ -121,7 +121,7 @@ export function Portal(props: Props) {
       <header className="bar">
         <button className="brand" onClick={() => go()} aria-label="خانه پناه">
           <img
-            src={'/assets/images/panah_logo_' + theme + '.webp'}
+            src={'/assets/images/panah_logo_' + theme + '.webp?v=2'}
             alt="پناه"
           />
           پنل درمانگران
