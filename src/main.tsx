@@ -50,7 +50,9 @@ async function mount() {
     }
   }
   try {
-    const {default: App} = await importWithRetry(() => (owner ? import('./Owner') : import('./App')));
+    const {default: App} = await importWithRetry(
+      owner ? () => import('./Owner') : () => import('./App'),
+    );
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
         <App />
