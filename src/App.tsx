@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './connection';
@@ -8,10 +8,17 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 
 import type { Appointment, AppointmentStatus } from './types';
 import { Portal } from './components/Portal';
-import { OnlineSessionModal } from './components/OnlineSessionModal';
-import { AppointmentNotesModal } from './components/AppointmentNotesModal';
-import { SupportTicketWidget } from './components/SupportTicketWidget';
 import { Alert, Button, Card, Container, Field, Input } from './ui';
+
+const OnlineSessionModal = lazy(() =>
+  import('./components/OnlineSessionModal').then((m) => ({ default: m.OnlineSessionModal })),
+);
+const AppointmentNotesModal = lazy(() =>
+  import('./components/AppointmentNotesModal').then((m) => ({ default: m.AppointmentNotesModal })),
+);
+const SupportTicketWidget = lazy(() =>
+  import('./components/SupportTicketWidget').then((m) => ({ default: m.SupportTicketWidget })),
+);
 export default function App() {
   const [pendingUser, setPendingUser] = useState<string | null>(null);
   const [savingPassword, setSavingPassword] = useState(false);
@@ -255,7 +262,9 @@ export default function App() {
             </form>
           </Card>
         </Container>
-        <SupportTicketWidget client={supabase} source="app" defaultContact={email} isAuthenticated />
+        <Suspense fallback={null}>
+          <SupportTicketWidget client={supabase} source="app" defaultContact={email} isAuthenticated />
+        </Suspense>
       </main>
     );
   }
@@ -304,22 +313,28 @@ export default function App() {
         update={handleUpdateAppointmentStatus}/>
       {/* Global Modals */}
       {activeOnlineSession && (
-        <OnlineSessionModal
-          appointment={activeOnlineSession}
-          onClose={() => setActiveOnlineSession(null)}
-          onCompleteSession={handleCompleteSession}
-        />
+        <Suspense fallback={null}>
+          <OnlineSessionModal
+            appointment={activeOnlineSession}
+            onClose={() => setActiveOnlineSession(null)}
+            onCompleteSession={handleCompleteSession}
+          />
+        </Suspense>
       )}
 
       {activeNotesAppointment && (
-        <AppointmentNotesModal
-          appointment={activeNotesAppointment}
-          onClose={() => setActiveNotesAppointment(null)}
-          onSaveNotes={handleSaveAppointmentNotes}
-        />
+        <Suspense fallback={null}>
+          <AppointmentNotesModal
+            appointment={activeNotesAppointment}
+            onClose={() => setActiveNotesAppointment(null)}
+            onSaveNotes={handleSaveAppointmentNotes}
+          />
+        </Suspense>
       )}
 
-      <SupportTicketWidget client={supabase} source="app" defaultContact={email} isAuthenticated />
+      <Suspense fallback={null}>
+        <SupportTicketWidget client={supabase} source="app" defaultContact={email} isAuthenticated />
+      </Suspense>
     </div>
   );
 }
