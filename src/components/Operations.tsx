@@ -109,6 +109,9 @@ export function Operations({client}:{client:SupabaseClient}){
  const [activeContract,setActiveContract]=useState<Record<string,any>|null>(null);
  const [contractLoading,setContractLoading]=useState(false);
  const [contractError,setContractError]=useState('');
+ const [activeTherapist,setActiveTherapist]=useState<Record<string,any>|null>(null);
+ const [therapistLoading,setTherapistLoading]=useState(false);
+ const [therapistError,setTherapistError]=useState('');
  const [createTarget,setCreateTarget]=useState<Row|null>(null);
  const [createError,setCreateError]=useState('');
  const [createdAccount,setCreatedAccount]=useState<{username:string;email:string;phone:string;full_name:string;initial_password:string;upgraded?:boolean}|null>(null);
@@ -194,6 +197,15 @@ export function Operations({client}:{client:SupabaseClient}){
    }catch{setContractError('دریافت سند حقوقی قرارداد ممکن نشد.')}
    finally{setContractLoading(false)}
  }
+ async function openTherapist(r:Row){
+   setActiveTherapist({id:r.id,full_name:r.title});setTherapistError('');setTherapistLoading(true);
+   try{
+     const res=await client.rpc('panah_therapist_details',{p_psychologist_id:r.id});
+     if(res.error||!res.data)throw Error();
+     setActiveTherapist(res.data);
+   }catch{setTherapistError('دریافت اطلاعات کامل درمانگر ممکن نشد.')}
+   finally{setTherapistLoading(false)}
+ }
  async function createPsychologistFromContract(){
    if(!createTarget||busy)return;
    setBusy(true);setCreateError('');setCredsCopied(false);
@@ -260,7 +272,10 @@ export function Operations({client}:{client:SupabaseClient}){
      label+' برای '+r.title+'؟ '+extra)}>{label}</button>;
    if(area==='payments'&&r.state==='review')return <>{button('تأیید و قطعی کردن نوبت','confirmed','فقط پس از تطبیق واریز '+num(r.amount)+' تومان با کد '+r.ref+' در بلو.')}{button('رد رسید','rejected','این کار پولی برگشت نمی‌دهد.')}</>;
    if(area==='clients')return r.state==='paused'?button('فعال کردن رزرو','resume'):button('توقف رزرو جدید','paused','نوبت‌های قبلی حفظ می‌شوند.');
-   if(area==='team')return r.state==='active'?button('غیرفعال کردن','inactive','ورود و رزرو جدید متوقف می‌شود.'):button('فعال کردن','active');
+   if(area==='team')return <>
+     <button disabled={busy} onClick={()=>void openTherapist(r)}>جزئیات کامل</button>
+     {r.state==='active'?button('غیرفعال کردن','inactive','ورود و رزرو جدید متوقف می‌شود.'):button('فعال کردن','active')}
+   </>;
    if(area==='visits'&&['open','closed'].includes(r.state))return r.state==='open'?button('بستن زمان','closed',date(r.stamp)):button('باز کردن زمان','open',date(r.stamp));
    if(area==='contracts'){
      const hasAccount=Boolean(r.detail&&(r.detail.includes('حساب فعال دارد')||r.detail.includes('حساب غیرفعال دارد')));
@@ -397,6 +412,64 @@ export function Operations({client}:{client:SupabaseClient}){
          <Button type="submit" variant="primary" loading={busy}><Send size={15}/> ارسال پاسخ</Button>
        </div>
      </form>
+   </div>}
+ </Modal>
+ <Modal
+   open={Boolean(activeTherapist)}
+   onClose={()=>{if(!busy){setActiveTherapist(null);setTherapistError('')}}}
+   title={`پرونده کامل درمانگر · ${activeTherapist?.full_name??''}`}
+   closeLabel="بستن"
+   size="lg"
+ >
+   {activeTherapist&&<div className="space-y-4 text-sm">
+     {therapistLoading?<p className="text-[var(--pnh-text-muted)]">در حال دریافت اطلاعات کامل درمانگر…</p>:therapistError?<Alert tone="error">{therapistError}</Alert>:<>
+       <div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+         <div><strong>نام کامل:</strong> {activeTherapist.full_name||'—'}</div>
+         <div><strong>وضعیت:</strong> {nameOf(activeTherapist.status||'')}</div>
+         <div><strong>نام کاربری:</strong> <bdi dir="ltr">{activeTherapist.username||'—'}</bdi></div>
+         <div><strong>ایمیل ورود:</strong> <bdi dir="ltr">{activeTherapist.email||'—'}</bdi></div>
+         <div><strong>شماره تماس حساب:</strong> <bdi dir="ltr">{activeTherapist.phone||'—'}</bdi></div>
+         <div><strong>تخصص اصلی:</strong> {activeTherapist.specialty||'—'}</div>
+         <div><strong>تغییر رمز اولیه:</strong> {activeTherapist.must_change_password?'هنوز انجام نشده':'انجام شده ✓'}</div>
+         <div><strong>تاریخ ساخت حساب:</strong> {date(activeTherapist.created_at)||'—'}</div>
+       </div>
+       <div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+         <div className="sm:col-span-2 font-bold text-sm text-[var(--pnh-text)]">اطلاعات پروفایل حرفه‌ای</div>
+         <div><strong>مدرک تحصیلی:</strong> {activeTherapist.profile?.degree||'—'}</div>
+         <div><strong>شماره پروانه / نظام:</strong> <bdi dir="ltr">{activeTherapist.profile?.license||'—'}</bdi></div>
+         <div><strong>سابقه کار:</strong> {activeTherapist.profile?.experience||'—'}</div>
+         <div><strong>تخصص پروفایل:</strong> {activeTherapist.profile?.specialty||'—'}</div>
+         <div><strong>شماره تماس پروفایل:</strong> <bdi dir="ltr">{activeTherapist.profile?.phone||'—'}</bdi></div>
+         <div><strong>تاریخ تولد:</strong> <bdi dir="ltr">{activeTherapist.profile?.birth||'—'}</bdi></div>
+         <div><strong>شبا (تنظیم‌شده در پنل):</strong> <bdi dir="ltr">{formatSheba(activeTherapist.profile?.iban)}</bdi></div>
+         <div><strong>وضعیت تکمیل پروفایل:</strong> {activeTherapist.profile?.completed_at?date(activeTherapist.profile.completed_at):'ناقص'}</div>
+         <div className="sm:col-span-2"><strong>خدمات:</strong> {Array.isArray(activeTherapist.profile?.services)&&activeTherapist.profile.services.length?activeTherapist.profile.services.join('، '):'—'}</div>
+         <div className="sm:col-span-2"><strong>نشانی:</strong> {activeTherapist.profile?.address||'—'}</div>
+       </div>
+       {activeTherapist.contract&&<div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+         <div className="sm:col-span-2 font-bold text-sm text-[var(--pnh-text)]">اطلاعات قرارداد ({activeTherapist.contract.is_approved?'تأیید شده':'در انتظار تأیید'})</div>
+         <div><strong>نام پدر:</strong> {activeTherapist.contract.father_name||'—'}</div>
+         <div><strong>کد ملی:</strong> <bdi dir="ltr">{activeTherapist.contract.national_id||'—'}</bdi></div>
+         <div><strong>شماره عضویت نظام:</strong> <bdi dir="ltr">{activeTherapist.contract.medical_id||'—'}</bdi></div>
+         <div><strong>شماره پروانه:</strong> <bdi dir="ltr">{activeTherapist.contract.license_id||'—'}</bdi></div>
+         <div><strong>موبایل قرارداد:</strong> <bdi dir="ltr">{activeTherapist.contract.phone||'—'}</bdi></div>
+         <div><strong>شبا قرارداد:</strong> <bdi dir="ltr">{formatSheba(activeTherapist.contract.sheba)}</bdi></div>
+         <div className="sm:col-span-2"><strong>نشانی قانونی قرارداد:</strong> {activeTherapist.contract.address||'—'}</div>
+       </div>}
+       <div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] space-y-2 text-xs">
+         <div className="font-bold text-sm text-[var(--pnh-text)]">تعرفه‌ها و نوبت‌ها</div>
+         <div><strong>آمار نوبت‌ها:</strong> {num(activeTherapist.visits?.booked)} رزرو قطعی · {num(activeTherapist.visits?.open)} باز آینده · {num(activeTherapist.visits?.total)} کل</div>
+         {Array.isArray(activeTherapist.rates)&&activeTherapist.rates.length>0?<ul className="list-disc pr-5 space-y-1">{activeTherapist.rates.map((rt:{kind:string;duration_minutes:number;fee_toman:number},idx:number)=><li key={idx}>{nameOf(rt.kind)} · {num(rt.duration_minutes)} دقیقه · {num(rt.fee_toman)} تومان</li>)}</ul>:<p className="text-[var(--pnh-text-muted)] m-0">تعرفه‌ای ثبت نشده است.</p>}
+       </div>
+       {Array.isArray(activeTherapist.offices)&&activeTherapist.offices.length>0&&<div className="p-3.5 rounded-[var(--pnh-radius-md)] border border-[var(--pnh-border)] bg-[var(--pnh-surface)] space-y-1.5 text-xs">
+         <div className="font-bold text-sm text-[var(--pnh-text)]">مطب‌ها</div>
+         <ul className="list-disc pr-5 space-y-1">{activeTherapist.offices.map((o:{id:string;name:string;city?:string;province?:string;country?:string;address?:string})=><li key={o.id}><strong>{o.name}</strong> — {[o.city,o.province,o.country,o.address].filter(Boolean).join('، ')}</li>)}</ul>
+       </div>}
+       <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--pnh-divider)]">
+         {activeTherapist.contract?.id&&<Button type="button" variant="secondary" onClick={()=>{const cid=activeTherapist.contract.id;const fname=activeTherapist.full_name;setActiveTherapist(null);void openContract({id:cid,title:fname,state:activeTherapist.contract.is_approved?'approved':'pending'})}}>مشاهده سند حقوقی / PDF قرارداد</Button>}
+         <Button type="button" variant="ghost" onClick={()=>setActiveTherapist(null)}>بستن</Button>
+       </div>
+     </>}
    </div>}
  </Modal>
  <Modal
